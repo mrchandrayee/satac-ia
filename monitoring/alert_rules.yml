@@ -1,0 +1,235 @@
+groups:
+  - name: satac_system_alerts
+    rules:
+      # High CPU usage
+      - alert: HighCPUUsage
+        expr: satac_cpu_usage_percent > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is {{ $value }}% for more than 5 minutes"
+
+      - alert: CriticalCPUUsage
+        expr: satac_cpu_usage_percent > 95
+        for: 2m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "Critical CPU usage detected"
+          description: "CPU usage is {{ $value }}% for more than 2 minutes"
+
+      # High memory usage
+      - alert: HighMemoryUsage
+        expr: (satac_memory_usage_bytes{type="used"} / satac_memory_usage_bytes{type="total"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is {{ $value }}% for more than 5 minutes"
+
+      - alert: CriticalMemoryUsage
+        expr: (satac_memory_usage_bytes{type="used"} / satac_memory_usage_bytes{type="total"}) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "Critical memory usage detected"
+          description: "Memory usage is {{ $value }}% for more than 2 minutes"
+
+      # High disk usage
+      - alert: HighDiskUsage
+        expr: (satac_disk_usage_bytes{type="used"} / satac_disk_usage_bytes{type="total"}) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High disk usage detected on {{ $labels.device }}"
+          description: "Disk usage is {{ $value }}% on {{ $labels.device }} for more than 10 minutes"
+
+      - alert: CriticalDiskUsage
+        expr: (satac_disk_usage_bytes{type="used"} / satac_disk_usage_bytes{type="total"}) * 100 > 95
+        for: 5m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "Critical disk usage detected on {{ $labels.device }}"
+          description: "Disk usage is {{ $value }}% on {{ $labels.device }} for more than 5 minutes"
+
+  - name: satac_database_alerts
+    rules:
+      # Database health
+      - alert: DatabaseDown
+        expr: satac_system_health{component=~"postgresql|mongodb|redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Database {{ $labels.component }} is down"
+          description: "{{ $labels.component }} database has been down for more than 1 minute"
+
+      # High database connections
+      - alert: HighDatabaseConnections
+        expr: satac_database_connections{database="postgresql"} > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "High PostgreSQL connection count"
+          description: "PostgreSQL has {{ $value }} active connections for more than 5 minutes"
+
+  - name: satac_application_alerts
+    rules:
+      # High error rate
+      - alert: HighErrorRate
+        expr: rate(satac_http_requests_total{status_code=~"5.."}[5m]) / rate(satac_http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          component: application
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} for more than 5 minutes"
+
+      - alert: CriticalErrorRate
+        expr: rate(satac_http_requests_total{status_code=~"5.."}[5m]) / rate(satac_http_requests_total[5m]) > 0.15
+        for: 2m
+        labels:
+          severity: critical
+          component: application
+        annotations:
+          summary: "Critical error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} for more than 2 minutes"
+
+      # High response time
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(satac_http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+          component: application
+        annotations:
+          summary: "High response time detected"
+          description: "95th percentile response time is {{ $value }}s for more than 5 minutes"
+
+      - alert: CriticalResponseTime
+        expr: histogram_quantile(0.95, rate(satac_http_request_duration_seconds_bucket[5m])) > 5
+        for: 2m
+        labels:
+          severity: critical
+          component: application
+        annotations:
+          summary: "Critical response time detected"
+          description: "95th percentile response time is {{ $value }}s for more than 2 minutes"
+
+      # Application errors
+      - alert: HighApplicationErrors
+        expr: rate(satac_errors_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: application
+        annotations:
+          summary: "High application error rate"
+          description: "Application error rate is {{ $value }} errors/second for more than 5 minutes"
+
+  - name: satac_business_alerts
+    rules:
+      # Fraud detection alerts
+      - alert: HighFraudDetectionRate
+        expr: rate(satac_fraud_alerts_total[1h]) > 50
+        for: 10m
+        labels:
+          severity: warning
+          component: fraud_detection
+        annotations:
+          summary: "High fraud detection rate"
+          description: "Fraud detection rate is {{ $value }} alerts/hour for more than 10 minutes"
+
+      # Meter data processing issues
+      - alert: MeterDataProcessingFailures
+        expr: rate(satac_meter_data_processed_total{status="failed"}[5m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+          component: meter_data
+        annotations:
+          summary: "High meter data processing failure rate"
+          description: "Meter data processing failure rate is {{ $value }} failures/second for more than 5 minutes"
+
+      # Notification delivery failures
+      - alert: NotificationDeliveryFailures
+        expr: rate(satac_notifications_sent_total{status="failed"}[5m]) > 2
+        for: 5m
+        labels:
+          severity: warning
+          component: notifications
+        annotations:
+          summary: "High notification delivery failure rate"
+          description: "Notification delivery failure rate is {{ $value }} failures/second for more than 5 minutes"
+
+      # AI model performance
+      - alert: AIModelHighLatency
+        expr: histogram_quantile(0.95, rate(satac_ai_model_latency_seconds_bucket[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: ai_models
+        annotations:
+          summary: "High AI model latency"
+          description: "95th percentile AI model latency is {{ $value }}s for more than 5 minutes"
+
+      # Queue size alerts
+      - alert: HighQueueSize
+        expr: satac_queue_size > 1000
+        for: 5m
+        labels:
+          severity: warning
+          component: message_queue
+        annotations:
+          summary: "High message queue size"
+          description: "Queue {{ $labels.queue_name }} has {{ $value }} messages for more than 5 minutes"
+
+      - alert: CriticalQueueSize
+        expr: satac_queue_size > 5000
+        for: 2m
+        labels:
+          severity: critical
+          component: message_queue
+        annotations:
+          summary: "Critical message queue size"
+          description: "Queue {{ $labels.queue_name }} has {{ $value }} messages for more than 2 minutes"
+
+  - name: satac_infrastructure_alerts
+    rules:
+      # Service availability
+      - alert: ServiceDown
+        expr: up{job=~"satac-backend|postgres|mongodb|redis|rabbitmq"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: infrastructure
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "{{ $labels.job }} has been down for more than 1 minute"
+
+      # Network connectivity
+      - alert: HighNetworkErrors
+        expr: rate(satac_network_io_bytes_total[5m]) == 0
+        for: 5m
+        labels:
+          severity: warning
+          component: network
+        annotations:
+          summary: "Network connectivity issues detected"
+          description: "No network I/O detected for more than 5 minutes"

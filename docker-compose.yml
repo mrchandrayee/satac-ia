@@ -1,0 +1,186 @@
+services:
+  # Time-series database for meter data
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: satac_timescaledb
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: satac_db
+      POSTGRES_USER: satac_user
+      POSTGRES_PASSWORD: satac_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+    networks:
+      - satac_network
+
+  # MongoDB for customer profiles and analytics
+  mongodb:
+    image: mongo:8.0
+    container_name: satac_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: satac_analytics
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - mongodb_config:/data/configdb
+    networks:
+      - satac_network
+
+  # Redis for caching and session management
+  redis:
+    image: redis:7-alpine
+    container_name: satac_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - satac_network
+
+  # RabbitMQ for message queuing
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: satac_rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: satac_user
+      RABBITMQ_DEFAULT_PASS: satac_password
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - satac_network
+
+  # SATAC-IA Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Docker
+    container_name: satac_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      - DATABASE_URL=postgresql://satac_user:satac_password@timescaledb:5432/satac_db
+      - MONGODB_URL=mongodb://admin:password@mongodb:27017/satac_analytics
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://satac_user:satac_password@rabbitmq:5672/
+    depends_on:
+      - timescaledb
+      - mongodb
+      - redis
+      - rabbitmq
+    ports:
+      - "8000:8000"
+    networks:
+      - satac_network
+
+  # SATAC-IA Frontend Dashboard
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Docker
+    container_name: satac_frontend
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8000
+    ports:
+      - "3000:3000"
+    networks:
+      - satac_network
+
+  # Nginx reverse proxy
+  nginx:
+    image: nginx
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/ssl
+    container_name: satac_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - satac_network
+
+  # Prometheus for monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: satac_prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+    networks:
+      - satac_network
+
+  # Alertmanager for handling alerts
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: satac_alertmanager
+    restart: unless-stopped
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - alertmanager_data:/alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://localhost:9093'
+    networks:
+      - satac_network
+
+  # Grafana for monitoring dashboards
+  grafana:
+    image: grafana/grafana:latest
+    container_name: satac_grafana
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+    networks:
+      - satac_network
+
+volumes:
+  timescaledb_data:
+  mongodb_data:
+  mongodb_config:
+  redis_data:
+  rabbitmq_data:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+
+networks:
+  satac_network:
+    driver: bridge

@@ -1,0 +1,51 @@
+# Core FastAPI dependencies
+fastapi
+uvicorn[standard]
+
+# Database dependencies
+pymongo
+motor
+psycopg2-binary
+asyncpg
+sqlalchemy
+geoalchemy2
+
+# Message queue
+pika
+celery
+
+# Caching
+redis
+
+# Security
+cryptography
+passlib[bcrypt]
+python-jose[cryptography]
+pyotp
+qrcode[pil]
+
+# Monitoring and logging
+prometheus-client
+structlog
+psutil
+aiohttp
+
+# Data processing
+pandas
+numpy
+
+# Machine Learning
+scikit-learn
+tensorflow
+joblib
+
+# Configuration
+pydantic
+pydantic-settings
+python-dotenv
+
+# HTTP client
+httpx
+
+# Testing
+pytest
