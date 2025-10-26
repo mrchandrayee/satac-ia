@@ -25,7 +25,8 @@ from email import encoders
 import os
 
 from ...db.postgres import get_db
-from ...models.meter import Meter, MeterConsumption, Customer
+from ...models.meter import Meter, MeterConsumption
+from ...models.customer import Customer
 from ...services.data_validator import DataValidator
 from ...services.message_queue import MessageQueueService
 

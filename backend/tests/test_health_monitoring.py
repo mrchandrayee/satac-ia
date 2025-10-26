@@ -8,13 +8,13 @@ import json
 from datetime import datetime, timedelta
 from typing import Dict, Any
 
-from ..app.models.production_equipment import (
+from app.models.production_equipment import (
     EquipmentCreate, EquipmentType, VoltageLevel, EquipmentMeasurementCreate
 )
-from ..app.crud.production_equipment import ProductionEquipmentCRUD
-from ..app.services.predictive_maintenance.equipment_health_monitor import EquipmentHealthMonitor
-from ..app.services.predictive_maintenance.equipment_status_tracker import EquipmentStatusTracker
-from ..app.services.predictive_maintenance.iot_data_ingestion import IoTDataIngestionService
+from app.crud.production_equipment import ProductionEquipmentCRUD
+from app.services.predictive_maintenance.equipment_health_monitor import EquipmentHealthMonitor
+from app.services.predictive_maintenance.equipment_status_tracker import EquipmentStatusTracker
+from app.services.predictive_maintenance.iot_data_ingestion import IoTDataIngestionService
 
 
 async def create_test_equipment(db) -> str:

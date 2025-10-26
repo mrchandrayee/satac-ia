@@ -11,7 +11,14 @@ from datetime import datetime
 from typing import Optional, Dict, Any, List
 from pydantic import BaseModel, validator, Field
 from enum import Enum
-from geoalchemy2 import Geography
+import os
+
+# Conditionally import Geography based on database type
+try:
+    from geoalchemy2 import Geography
+    HAS_GEOALCHEMY = True
+except ImportError:
+    HAS_GEOALCHEMY = False
 
 from ..db.postgres import Base
 
@@ -51,8 +58,11 @@ class Meter(Base):
     last_maintenance = Column(DateTime, nullable=True)
     status = Column(String(20), nullable=False, default=MeterStatus.ACTIVE)
     
-    # Enhanced location information with PostGIS support
-    location = Column(Geography('POINT'), nullable=True)
+    # Enhanced location information with PostGIS support (fallback to text for SQLite)
+    if HAS_GEOALCHEMY and not os.getenv('TESTING', '').lower() == 'true':
+        location = Column(Geography('POINT'), nullable=True)
+    else:
+        location = Column(String(100), nullable=True)  # Simple text for SQLite testing
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
     address = Column(String(500), nullable=True)
