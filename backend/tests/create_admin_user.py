@@ -4,7 +4,7 @@
 import asyncio
 import sys
 from sqlalchemy.orm import Session
-from app.db.postgres import get_db
+from app.db.postgres import SessionLocal
 from app.models.user import User, UserRole
 from app.shared.security.audit import audit_logger, AuditEventType, AuditSeverity
 
@@ -12,8 +12,7 @@ async def create_admin_user():
     """Create default admin user."""
     
     # Get database session
-    db_gen = get_db()
-    db: Session = next(db_gen)
+    db: Session = SessionLocal()
     
     try:
         # Check if admin user already exists

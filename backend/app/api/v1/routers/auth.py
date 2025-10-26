@@ -3,7 +3,8 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 from app.db.postgres import get_db
 from app.models.user import (
@@ -22,7 +23,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 async def login(
     request: Request,
     login_data: LoginRequest,
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Login user with username/password and optional MFA."""
     ip_address = request.client.host if request.client else "unknown"
@@ -42,7 +43,7 @@ async def logout(
     request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(security),
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Logout current user."""
     # Extract session ID from token
@@ -76,7 +77,7 @@ async def get_current_user_info(
 @router.post("/setup-mfa", response_model=MFASetupResponse)
 async def setup_mfa(
     current_user: User = Depends(get_current_active_user),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Setup MFA for current user."""
     if current_user.mfa_enabled:
@@ -90,7 +91,7 @@ async def setup_mfa(
     # Store MFA secret and backup codes (in production, encrypt these)
     current_user.mfa_secret = mfa_setup.secret
     current_user.backup_codes = ",".join(mfa_setup.backup_codes)
-    db.commit()
+    await db.commit()
     
     await audit_logger.log_event(
         event_type=AuditEventType.SYSTEM_ACCESS,
@@ -105,7 +106,7 @@ async def setup_mfa(
 async def enable_mfa(
     mfa_code: str,
     current_user: User = Depends(get_current_active_user),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Enable MFA after verifying setup code."""
     if current_user.mfa_enabled:
@@ -129,7 +130,7 @@ async def enable_mfa(
     
     # Enable MFA
     current_user.mfa_enabled = True
-    db.commit()
+    await db.commit()
     
     await audit_logger.log_event(
         event_type=AuditEventType.SYSTEM_ACCESS,
@@ -145,7 +146,7 @@ async def disable_mfa(
     password: str,
     mfa_code: str,
     current_user: User = Depends(get_current_active_user),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Disable MFA after verifying password and MFA code."""
     if not current_user.mfa_enabled:
@@ -172,7 +173,7 @@ async def disable_mfa(
     current_user.mfa_enabled = False
     current_user.mfa_secret = None
     current_user.backup_codes = None
-    db.commit()
+    await db.commit()
     
     await audit_logger.log_event(
         event_type=AuditEventType.SYSTEM_ACCESS,
@@ -186,7 +187,7 @@ async def disable_mfa(
 @router.get("/sessions", response_model=List[SessionInfo])
 async def get_user_sessions(
     current_user: User = Depends(get_current_active_user),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Get all active sessions for current user."""
     return await auth_service.get_user_sessions(db, current_user.id)
@@ -195,7 +196,7 @@ async def get_user_sessions(
 async def revoke_session(
     session_id: str,
     current_user: User = Depends(get_current_active_user),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Revoke specific session."""
     await auth_service.revoke_session(db, current_user.id, session_id)
@@ -204,7 +205,7 @@ async def revoke_session(
 @router.post("/refresh")
 async def refresh_token(
     refresh_token: str,
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Refresh access token using refresh token."""
     try:
@@ -219,7 +220,8 @@ async def refresh_token(
             )
         
         # Get user and verify session
-        user = db.query(User).filter(User.id == user_id).first()
+        result = await db.execute(select(User).where(User.id == user_id))
+        user = result.scalar_one_or_none()
         if not user or not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -253,13 +255,16 @@ async def refresh_token(
 async def create_user(
     user_data: UserCreate,
     current_user: User = Depends(require_manage_users),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Create new user (admin only)."""
     # Check if username or email already exists
-    existing_user = db.query(User).filter(
-        (User.username == user_data.username) | (User.email == user_data.email)
-    ).first()
+    result = await db.execute(
+        select(User).where(
+            (User.username == user_data.username) | (User.email == user_data.email)
+        )
+    )
+    existing_user = result.scalar_one_or_none()
     
     if existing_user:
         raise HTTPException(
@@ -277,8 +282,8 @@ async def create_user(
     new_user.set_password(user_data.password)
     
     db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    await db.commit()
+    await db.refresh(new_user)
     
     await audit_logger.log_event(
         event_type=AuditEventType.SYSTEM_ACCESS,
@@ -308,10 +313,11 @@ async def list_users(
     skip: int = 0,
     limit: int = 100,
     current_user: User = Depends(require_manage_users),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """List all users (admin only)."""
-    users = db.query(User).offset(skip).limit(limit).all()
+    result = await db.execute(select(User).offset(skip).limit(limit))
+    users = result.scalars().all()
     
     return [
         UserResponse(
@@ -335,10 +341,11 @@ async def update_user(
     user_id: str,
     user_data: UserUpdate,
     current_user: User = Depends(require_manage_users),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """Update user (admin only)."""
-    user = db.query(User).filter(User.id == user_id).first()
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -355,8 +362,8 @@ async def update_user(
     if user_data.is_active is not None:
         user.is_active = user_data.is_active
     
-    db.commit()
-    db.refresh(user)
+    await db.commit()
+    await db.refresh(user)
     
     await audit_logger.log_event(
         event_type=AuditEventType.DATA_MODIFICATION,

@@ -10,8 +10,9 @@ from typing import Optional, List, Tuple
 from fastapi import HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
-from sqlalchemy.orm import Session
-from sqlalchemy import and_
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, and_, update
+from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.models.user import (
@@ -72,14 +73,15 @@ class AuthService:
     
     async def authenticate_user(
         self, 
-        db: Session, 
+        db: AsyncSession, 
         username: str, 
         password: str,
         ip_address: str,
         user_agent: str
     ) -> Tuple[Optional[User], bool]:
         """Authenticate user with username and password."""
-        user = db.query(User).filter(User.username == username).first()
+        result = await db.execute(select(User).where(User.username == username))
+        user = result.scalar_one_or_none()
         
         if not user:
             # Log failed login attempt
@@ -131,7 +133,7 @@ class AuthService:
             # Lock account if too many failed attempts
             if user.failed_login_attempts >= self.max_failed_attempts:
                 user.lock_account(self.lockout_duration_minutes)
-                db.commit()
+                await db.commit()
                 
                 await audit_logger.log_user_login(
                     user_id=user.id,
@@ -147,7 +149,7 @@ class AuthService:
                     detail="Account locked due to too many failed attempts"
                 )
             
-            db.commit()
+            await db.commit()
             
             await audit_logger.log_user_login(
                 user_id=user.id,
@@ -162,13 +164,13 @@ class AuthService:
         # Reset failed attempts on successful password verification
         user.failed_login_attempts = 0
         user.last_login = datetime.utcnow()
-        db.commit()
+        await db.commit()
         
         return user, True
     
     async def create_user_session(
         self,
-        db: Session,
+        db: AsyncSession,
         user: User,
         ip_address: str,
         user_agent: str,
@@ -192,14 +194,14 @@ class AuthService:
         )
         
         db.add(session)
-        db.commit()
-        db.refresh(session)
+        await db.commit()
+        await db.refresh(session)
         
         return session
     
     async def login(
         self,
-        db: Session,
+        db: AsyncSession,
         login_data: LoginRequest,
         ip_address: str,
         user_agent: str,
@@ -265,7 +267,7 @@ class AuthService:
         if user.mfa_enabled and login_data.mfa_code:
             session.mfa_verified = True
             session.mfa_verified_at = datetime.utcnow()
-            db.commit()
+            await db.commit()
         
         # Create JWT tokens
         token_data = {
@@ -306,15 +308,18 @@ class AuthService:
             )
         )
     
-    async def logout(self, db: Session, session_id: str, user_id: str):
+    async def logout(self, db: AsyncSession, session_id: str, user_id: str):
         """Logout user and invalidate session."""
-        session = db.query(UserSession).filter(
-            and_(UserSession.id == session_id, UserSession.user_id == user_id)
-        ).first()
+        result = await db.execute(
+            select(UserSession).where(
+                and_(UserSession.id == session_id, UserSession.user_id == user_id)
+            )
+        )
+        session = result.scalar_one_or_none()
         
         if session:
             session.is_active = False
-            db.commit()
+            await db.commit()
             
             await audit_logger.log_event(
                 event_type=AuditEventType.USER_LOGOUT,
@@ -366,7 +371,7 @@ class AuthService:
             backup_codes=backup_codes
         )
     
-    async def get_current_user(self, db: Session, token: str) -> User:
+    async def get_current_user(self, db: AsyncSession, token: str) -> User:
         """Get current user from JWT token."""
         payload = self.verify_token(token)
         user_id = payload.get("sub")
@@ -379,7 +384,8 @@ class AuthService:
             )
         
         # Get user
-        user = db.query(User).filter(User.id == user_id).first()
+        result = await db.execute(select(User).where(User.id == user_id))
+        user = result.scalar_one_or_none()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -388,13 +394,16 @@ class AuthService:
         
         # Verify session is still valid
         if session_id:
-            session = db.query(UserSession).filter(
-                and_(
-                    UserSession.id == session_id,
-                    UserSession.user_id == user_id,
-                    UserSession.is_active == True
+            result = await db.execute(
+                select(UserSession).where(
+                    and_(
+                        UserSession.id == session_id,
+                        UserSession.user_id == user_id,
+                        UserSession.is_active == True
+                    )
                 )
-            ).first()
+            )
+            session = result.scalar_one_or_none()
             
             if not session or session.is_expired():
                 raise HTTPException(
@@ -404,7 +413,7 @@ class AuthService:
             
             # Update last activity
             session.last_activity = datetime.utcnow()
-            db.commit()
+            await db.commit()
         
         return user
     
@@ -451,14 +460,17 @@ class AuthService:
             return wrapper
         return decorator
     
-    async def get_user_sessions(self, db: Session, user_id: str) -> List[SessionInfo]:
+    async def get_user_sessions(self, db: AsyncSession, user_id: str) -> List[SessionInfo]:
         """Get all active sessions for user."""
-        sessions = db.query(UserSession).filter(
-            and_(
-                UserSession.user_id == user_id,
-                UserSession.is_active == True
+        result = await db.execute(
+            select(UserSession).where(
+                and_(
+                    UserSession.user_id == user_id,
+                    UserSession.is_active == True
+                )
             )
-        ).all()
+        )
+        sessions = result.scalars().all()
         
         return [
             SessionInfo(
@@ -473,18 +485,21 @@ class AuthService:
             for session in sessions
         ]
     
-    async def revoke_session(self, db: Session, user_id: str, session_id: str):
+    async def revoke_session(self, db: AsyncSession, user_id: str, session_id: str):
         """Revoke specific user session."""
-        session = db.query(UserSession).filter(
-            and_(
-                UserSession.id == session_id,
-                UserSession.user_id == user_id
+        result = await db.execute(
+            select(UserSession).where(
+                and_(
+                    UserSession.id == session_id,
+                    UserSession.user_id == user_id
+                )
             )
-        ).first()
+        )
+        session = result.scalar_one_or_none()
         
         if session:
             session.is_active = False
-            db.commit()
+            await db.commit()
             
             await audit_logger.log_event(
                 event_type=AuditEventType.USER_LOGOUT,
