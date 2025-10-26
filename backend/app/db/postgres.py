@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, MetaData
+from sqlalchemy import create_engine, MetaData, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
@@ -41,7 +41,7 @@ async def connect_to_postgres():
     try:
         async with async_engine.begin() as conn:
             # Test connection
-            await conn.execute("SELECT 1")
+            await conn.execute(text("SELECT 1"))
         logger.info("Connected to PostgreSQL/TimescaleDB successfully")
     except Exception as e:
         logger.error("Failed to connect to PostgreSQL", error=str(e))

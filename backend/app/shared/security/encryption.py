@@ -150,7 +150,7 @@ class KeyManager:
         # In production, this should use a Hardware Security Module (HSM)
         # or cloud key management service like AWS KMS, Azure Key Vault, etc.
         key_file = os.path.join(self.key_storage_path, f"{key.key_id}.key")
-        with open(key_file, 'w', mode=0o600) as f:
+        with open(key_file, 'w', 0o600) as f:
             f.write(key.model_dump_json())
 
 

@@ -8,12 +8,13 @@ import json
 from typing import Dict, Any, Optional
 from datetime import datetime
 import pika
-from pika.adapters.asyncio_connection import AsyncioConnection
 from pika.exchange_type import ExchangeType
 
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.db.rabbitmq import get_rabbitmq_connection
+from app.db.rabbitmq import connect_to_rabbitmq
+
+logger = get_logger("edg.services.message_queue")
 
 logger = get_logger("edg.services.message_queue")
 
@@ -25,8 +26,7 @@ class MessageQueueService:
     """
     
     def __init__(self):
-        self.connection: Optional[pika.BlockingConnection] = None
-        self.channel: Optional[pika.channel.Channel] = None
+        self.channel = None
         self.exchanges = {
             'meter_data': 'meter.data.exchange',
             'alerts': 'alerts.exchange',
@@ -43,29 +43,42 @@ class MessageQueueService:
     async def initialize(self):
         """Initialize message queue connection and declare exchanges/queues."""
         try:
-            self.connection = get_rabbitmq_connection()
-            self.channel = self.connection.channel()
+            # Import channel dynamically to get the current value
+            from app.db.rabbitmq import channel as rabbit_channel
             
-            # Declare exchanges
-            for exchange_name in self.exchanges.values():
-                self.channel.exchange_declare(
-                    exchange=exchange_name,
-                    exchange_type=ExchangeType.topic,
-                    durable=True
-                )
+            self.channel = rabbit_channel
             
-            # Declare queues
-            for queue_name in self.queues.values():
-                self.channel.queue_declare(queue=queue_name, durable=True)
+            if not self.channel:
+                # If channel is not available, connect synchronously
+                connect_to_rabbitmq()
+                from app.db.rabbitmq import channel as rabbit_channel
+                self.channel = rabbit_channel
             
-            # Bind queues to exchanges
-            self._setup_queue_bindings()
+            # Declare exchanges and queues in thread pool
+            await asyncio.to_thread(self._declare_exchanges_and_queues)
             
             logger.info("Message queue service initialized successfully")
             
         except Exception as e:
             logger.error(f"Failed to initialize message queue service: {str(e)}")
             raise
+    
+    def _declare_exchanges_and_queues(self):
+        """Declare exchanges and queues synchronously."""
+        # Declare exchanges
+        for exchange_name in self.exchanges.values():
+            self.channel.exchange_declare(
+                exchange=exchange_name,
+                exchange_type='topic',
+                durable=True
+            )
+        
+        # Declare queues
+        for queue_name in self.queues.values():
+            self.channel.queue_declare(queue=queue_name, durable=True)
+        
+        # Bind queues to exchanges
+        self._setup_queue_bindings()
     
     def _setup_queue_bindings(self):
         """Set up queue bindings to exchanges with routing keys."""
@@ -109,6 +122,15 @@ class MessageQueueService:
                 routing_key=binding['routing_key']
             )
     
+    def _publish_message_sync(self, exchange: str, routing_key: str, body: str, properties: pika.BasicProperties):
+        """Synchronous message publishing."""
+        self.channel.basic_publish(
+            exchange=exchange,
+            routing_key=routing_key,
+            body=body,
+            properties=properties
+        )
+    
     async def publish_meter_data(self, data: Dict[str, Any], routing_key: str = 'meter.data.realtime'):
         """
         Publish meter data to the processing pipeline.
@@ -128,12 +150,13 @@ class MessageQueueService:
                 'source': 'meter_data_api'
             }
             
-            # Publish message
-            self.channel.basic_publish(
-                exchange=self.exchanges['meter_data'],
-                routing_key=routing_key,
-                body=json.dumps(message),
-                properties=pika.BasicProperties(
+            # Publish message in thread pool
+            await asyncio.to_thread(
+                self._publish_message_sync,
+                self.exchanges['meter_data'],
+                routing_key,
+                json.dumps(message),
+                pika.BasicProperties(
                     delivery_mode=2,  # Make message persistent
                     content_type='application/json',
                     timestamp=int(datetime.utcnow().timestamp())
@@ -179,11 +202,12 @@ class MessageQueueService:
                 'priority': 'high'
             }
             
-            self.channel.basic_publish(
-                exchange=self.exchanges['alerts'],
-                routing_key='alerts.fraud',
-                body=json.dumps(message),
-                properties=pika.BasicProperties(
+            await asyncio.to_thread(
+                self._publish_message_sync,
+                self.exchanges['alerts'],
+                'alerts.fraud',
+                json.dumps(message),
+                pika.BasicProperties(
                     delivery_mode=2,
                     content_type='application/json',
                     priority=9  # High priority for fraud alerts
@@ -213,11 +237,12 @@ class MessageQueueService:
                 'processing_type': 'analytics'
             }
             
-            self.channel.basic_publish(
-                exchange=self.exchanges['analytics'],
-                routing_key='analytics.preparation',
-                body=json.dumps(message),
-                properties=pika.BasicProperties(
+            await asyncio.to_thread(
+                self._publish_message_sync,
+                self.exchanges['analytics'],
+                'analytics.preparation',
+                json.dumps(message),
+                pika.BasicProperties(
                     delivery_mode=2,
                     content_type='application/json'
                 )
