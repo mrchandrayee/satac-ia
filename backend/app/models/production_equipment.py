@@ -305,7 +305,7 @@ class TransmissionLine(Base):
     # Indexes
     __table_args__ = (
         Index('idx_transmission_line_substations', 'from_substation', 'to_substation'),
-        Index('idx_transmission_line_voltage_length', 'rated_voltage', 'line_length_km'),
+        Index('idx_transmission_line_length', 'line_length_km'),
     )
 
 

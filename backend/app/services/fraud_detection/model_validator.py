@@ -21,7 +21,7 @@ import uuid
 
 from .anomaly_detector import AnomalyDetectionOrchestrator, AnomalyResult
 from .fraud_classifier import RandomForestFraudClassifier, FraudClassificationResult
-from ..models.alert import FraudType
+from ...models.alert import FraudType
 
 logger = logging.getLogger(__name__)
 

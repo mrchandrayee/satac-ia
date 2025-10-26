@@ -16,7 +16,7 @@ import logging
 from dataclasses import dataclass
 from enum import Enum
 
-from ..models.alert import FraudType
+from ...models.alert import FraudType
 from .anomaly_detector import AnomalyResult
 
 logger = logging.getLogger(__name__)

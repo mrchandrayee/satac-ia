@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import Enum
 import uuid
 
-from ..models.alert import (
+from ...models.alert import (
     Alert, AlertType, AlertSeverity, AlertStatus, FraudType,
     AlertCreate, FraudEvidenceCreate, NotificationCreate
 )

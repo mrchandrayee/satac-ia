@@ -50,8 +50,9 @@ receivers:
   - name: 'default-receiver'
     email_configs:
       - to: 'ops-team@edg-guinea.com'
-        subject: '[SATAC-IA] {{ .GroupLabels.alertname }}'
-        body: |
+        headers:
+          Subject: '[SATAC-IA] {{ .GroupLabels.alertname }}'
+        text: |
           {{ range .Alerts }}
           Alert: {{ .Annotations.summary }}
           Description: {{ .Annotations.description }}
@@ -63,8 +64,9 @@ receivers:
   - name: 'critical-alerts'
     email_configs:
       - to: 'ops-team@edg-guinea.com,admin@edg-guinea.com'
-        subject: '[SATAC-IA CRITICAL] {{ .GroupLabels.alertname }}'
-        body: |
+        headers:
+          Subject: '[SATAC-IA CRITICAL] {{ .GroupLabels.alertname }}'
+        text: |
           🚨 CRITICAL ALERT 🚨
           
           {{ range .Alerts }}
@@ -89,8 +91,9 @@ receivers:
   - name: 'warning-alerts'
     email_configs:
       - to: 'ops-team@edg-guinea.com'
-        subject: '[SATAC-IA WARNING] {{ .GroupLabels.alertname }}'
-        body: |
+        headers:
+          Subject: '[SATAC-IA WARNING] {{ .GroupLabels.alertname }}'
+        text: |
           ⚠️ WARNING ALERT ⚠️
           
           {{ range .Alerts }}
@@ -104,8 +107,9 @@ receivers:
   - name: 'database-team'
     email_configs:
       - to: 'dba@edg-guinea.com,ops-team@edg-guinea.com'
-        subject: '[SATAC-IA DATABASE] {{ .GroupLabels.alertname }}'
-        body: |
+        headers:
+          Subject: '[SATAC-IA DATABASE] {{ .GroupLabels.alertname }}'
+        text: |
           🗄️ DATABASE ALERT 🗄️
           
           {{ range .Alerts }}
@@ -119,8 +123,9 @@ receivers:
   - name: 'dev-team'
     email_configs:
       - to: 'dev-team@edg-guinea.com,ops-team@edg-guinea.com'
-        subject: '[SATAC-IA APPLICATION] {{ .GroupLabels.alertname }}'
-        body: |
+        headers:
+          Subject: '[SATAC-IA APPLICATION] {{ .GroupLabels.alertname }}'
+        text: |
           💻 APPLICATION ALERT 💻
           
           {{ range .Alerts }}
@@ -133,8 +138,9 @@ receivers:
   - name: 'security-team'
     email_configs:
       - to: 'security@edg-guinea.com,ops-team@edg-guinea.com'
-        subject: '[SATAC-IA SECURITY] {{ .GroupLabels.alertname }}'
-        body: |
+        headers:
+          Subject: '[SATAC-IA SECURITY] {{ .GroupLabels.alertname }}'
+        text: |
           🔒 SECURITY ALERT 🔒
           
           {{ range .Alerts }}

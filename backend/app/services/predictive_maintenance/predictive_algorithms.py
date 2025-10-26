@@ -480,7 +480,7 @@ class PredictiveMaintenanceAlgorithms:
             )
             raise    
  
-   async def _calculate_degradation_score(
+    async def _calculate_degradation_score(
         self,
         equipment: ProductionEquipment,
         measurements: List[EquipmentMeasurement],

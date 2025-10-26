@@ -32,6 +32,10 @@ async def get_db():
             await session.close()
 
 
+# Alias for backward compatibility
+get_async_session = get_db
+
+
 async def connect_to_postgres():
     """Create database connection."""
     try:

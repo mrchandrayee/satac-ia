@@ -13,7 +13,7 @@ from app.core.monitoring import (
     record_error,
     update_system_health
 )
-from app.shared.security import get_current_user
+from app.api.v1.dependencies import get_current_user
 from app.core.logging import get_logger
 
 logger = get_logger("satac.monitoring_api")
