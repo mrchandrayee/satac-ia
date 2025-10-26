@@ -36,7 +36,7 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
     }
 
     if (selectedType !== 'all') {
-      filtered = filtered.filter(alert => alert.type === selectedType);
+      filtered = filtered.filter(alert => alert.alert_type === selectedType);
     }
 
     if (selectedStatus !== 'all') {
@@ -51,7 +51,7 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
       
       if (severityDiff !== 0) return severityDiff;
       
-      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+      return new Date(b.detected_at).getTime() - new Date(a.detected_at).getTime();
     });
 
     setFilteredAlerts(filtered);
@@ -177,10 +177,10 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
             </div>
           ) : (
             filteredAlerts.map((alert) => {
-              const TypeIcon = getTypeIcon(alert.type);
+              const TypeIcon = getTypeIcon(alert.alert_type);
               
               return (
-                <div key={alert.id} className="px-6 py-4 hover:bg-gray-50">
+                <div key={alert.alert_id} className="px-6 py-4 hover:bg-gray-50">
                   <div className="flex items-start justify-between">
                     <div className="flex items-start space-x-3">
                       <div className={`flex-shrink-0 p-2 rounded-full ${
@@ -212,17 +212,17 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
                         <div className="flex items-center space-x-4 text-xs text-gray-500">
                           <div className="flex items-center">
                             <ClockIcon className="h-4 w-4 mr-1" />
-                            {getTimeAgo(alert.timestamp)}
+                            {getTimeAgo(new Date(alert.detected_at))}
                           </div>
                           
-                          {alert.location && (
-                            <div>Location: {alert.location}</div>
+                          {alert.location_description && (
+                            <div>Location: {alert.location_description}</div>
                           )}
                           
-                          {alert.assignedTo && (
+                          {alert.assigned_to && (
                             <div className="flex items-center">
                               <UserIcon className="h-4 w-4 mr-1" />
-                              {alert.assignedTo}
+                              {alert.assigned_to}
                             </div>
                           )}
 
@@ -236,7 +236,7 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
                     <div className="flex items-center space-x-2 ml-4">
                       {alert.status === 'open' && (
                         <button
-                          onClick={() => handleStatusUpdate(alert.id, 'acknowledged')}
+                          onClick={() => handleStatusUpdate(alert.alert_id, 'acknowledged')}
                           className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                         >
                           <CheckIcon className="h-3 w-3 mr-1" />
@@ -246,7 +246,7 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
 
                       {alert.status === 'acknowledged' && (
                         <button
-                          onClick={() => handleStatusUpdate(alert.id, 'resolved')}
+                          onClick={() => handleStatusUpdate(alert.alert_id, 'resolved')}
                           className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
                         >
                           <CheckIcon className="h-3 w-3 mr-1" />
@@ -264,7 +264,7 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
 
                       {(alert.status === 'resolved' || alert.status === 'acknowledged') && (
                         <button
-                          onClick={() => handleStatusUpdate(alert.id, 'closed')}
+                          onClick={() => handleStatusUpdate(alert.alert_id, 'closed')}
                           className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
                         >
                           <XMarkIcon className="h-3 w-3 mr-1" />
@@ -300,11 +300,11 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
                 <div className="bg-gray-50 p-4 rounded-lg space-y-2">
                   <div className="flex justify-between">
                     <span className="text-sm text-gray-600">ID:</span>
-                    <span className="text-sm font-mono">{selectedAlert.id}</span>
+                    <span className="text-sm font-mono">{selectedAlert.alert_id}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sm text-gray-600">Type:</span>
-                    <span className="text-sm capitalize">{selectedAlert.type}</span>
+                    <span className="text-sm capitalize">{selectedAlert.alert_type}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sm text-gray-600">Severity:</span>
@@ -319,18 +319,18 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sm text-gray-600">Timestamp:</span>
-                    <span className="text-sm">{new Date(selectedAlert.timestamp).toLocaleString()}</span>
+                    <span className="text-sm">{new Date(selectedAlert.detected_at).toLocaleString()}</span>
                   </div>
-                  {selectedAlert.meterId && (
+                  {selectedAlert.meter_id && (
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-600">Meter ID:</span>
-                      <span className="text-sm font-mono">{selectedAlert.meterId}</span>
+                      <span className="text-sm font-mono">{selectedAlert.meter_id}</span>
                     </div>
                   )}
-                  {selectedAlert.location && (
+                  {selectedAlert.location_description && (
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-600">Location:</span>
-                      <span className="text-sm">{selectedAlert.location}</span>
+                      <span className="text-sm">{selectedAlert.location_description}</span>
                     </div>
                   )}
                 </div>
@@ -343,12 +343,12 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
                 </p>
               </div>
 
-              {selectedAlert.evidence && (
+              {selectedAlert.evidence_data && (
                 <div>
                   <h4 className="font-medium text-gray-900 mb-2">Evidence</h4>
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <pre className="text-xs text-gray-600 whitespace-pre-wrap">
-                      {JSON.stringify(selectedAlert.evidence, null, 2)}
+                      {JSON.stringify(selectedAlert.evidence_data, null, 2)}
                     </pre>
                   </div>
                 </div>
@@ -363,7 +363,7 @@ export default function AlertManagement({ alerts, onAlertUpdate, onAlertInvestig
                 </button>
                 <button
                   onClick={() => {
-                    handleStatusUpdate(selectedAlert.id, 'acknowledged');
+                    handleStatusUpdate(selectedAlert.alert_id, 'acknowledged');
                     setSelectedAlert(null);
                   }}
                   className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"

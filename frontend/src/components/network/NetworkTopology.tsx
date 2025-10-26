@@ -107,7 +107,7 @@ export default function NetworkTopology({ meters, alerts, onNodeClick }: Network
   }, [meters]);
 
   const getNodeColor = (node: NetworkNode) => {
-    const hasAlert = alerts.some(alert => alert.meterId === node.id);
+    const hasAlert = alerts.some(alert => alert.meter_id === node.id);
     
     if (hasAlert) return '#ef4444'; // red for alerts
     

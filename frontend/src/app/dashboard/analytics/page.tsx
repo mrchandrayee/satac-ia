@@ -4,6 +4,10 @@ import React, { useState } from 'react';
 import LoadForecastChart from '@/components/analytics/LoadForecastChart';
 import CustomerSegmentationChart from '@/components/analytics/CustomerSegmentationChart';
 import KPIDashboard from '@/components/analytics/KPIDashboard';
+import ConsumptionTrendsChart from '@/components/analytics/ConsumptionTrendsChart';
+import NetworkAnalyticsChart from '@/components/analytics/NetworkAnalyticsChart';
+import ConsumptionAnalyticsChart from '@/components/analytics/ConsumptionAnalyticsChart';
+import InteractiveDashboard from '@/components/analytics/InteractiveDashboard';
 
 export default function AnalyticsPage() {
   const [selectedTimeRange, setSelectedTimeRange] = useState('24h');
@@ -52,6 +56,9 @@ export default function AnalyticsPage() {
       {/* KPI Dashboard - Interactive with drill-down capabilities */}
       <KPIDashboard timeRange={selectedTimeRange} />
 
+      {/* Interactive Dashboard - Real-time metrics with drill-down */}
+      <InteractiveDashboard timeRange={selectedTimeRange} />
+
       {/* Load Forecasting - 90% accuracy target */}
       <LoadForecastChart 
         zoneId={selectedZone}
@@ -64,31 +71,14 @@ export default function AnalyticsPage() {
       {/* Additional Analytics Sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Consumption Trends */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Consumption Trends</h3>
-          <div className="bg-gray-50 h-64 rounded-lg flex items-center justify-center">
-            <div className="text-center">
-              <div className="text-gray-500 mb-2">📈 Trend Analysis</div>
-              <p className="text-sm text-gray-600">
-                Historical consumption patterns and forecasting accuracy metrics
-              </p>
-            </div>
-          </div>
-        </div>
+        <ConsumptionTrendsChart days={selectedTimeRange === '24h' ? 1 : selectedTimeRange === '7d' ? 7 : 30} />
 
-        {/* Network Optimization Recommendations */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Network Optimization</h3>
-          <div className="bg-gray-50 h-64 rounded-lg flex items-center justify-center">
-            <div className="text-center">
-              <div className="text-gray-500 mb-2">🔧 Optimization</div>
-              <p className="text-sm text-gray-600">
-                AI-powered recommendations for grid optimization based on consumption patterns
-              </p>
-            </div>
-          </div>
-        </div>
+        {/* Network Analytics */}
+        <NetworkAnalyticsChart timeRange={selectedTimeRange} />
       </div>
+
+      {/* Consumption Analytics */}
+      <ConsumptionAnalyticsChart timeRange={selectedTimeRange} />
 
       {/* Performance Summary */}
       <div className="bg-white rounded-lg shadow p-6">

@@ -152,22 +152,74 @@ export default function NetworkMonitoringPage() {
         last_reading_time: new Date(Date.now() - Math.random() * 3600000).toISOString()
       }));
 
-      const mockAlerts: Alert[] = Array.from({ length: 15 }, (_, i) => ({
-        id: `alert-${i + 1}`,
-        type: ['fraud', 'outage', 'maintenance', 'consumption', 'system'][Math.floor(Math.random() * 5)] as any,
-        severity: ['low', 'medium', 'high', 'critical'][Math.floor(Math.random() * 4)] as any,
-        title: `Alert ${i + 1}: ${['Power outage detected', 'Suspicious consumption pattern', 'Communication failure', 'Voltage anomaly', 'Meter tampering detected'][Math.floor(Math.random() * 5)]}`,
-        description: `Detailed description of alert ${i + 1} with relevant information about the detected issue.`,
-        meterId: i < 10 ? `meter-${i + 1}` : undefined,
-        customerId: i < 10 ? `customer-${i + 1}` : undefined,
-        location: `Zone ${String.fromCharCode(65 + (i % 6))}`,
-        timestamp: new Date(Date.now() - Math.random() * 86400000),
-        status: ['open', 'acknowledged', 'resolved', 'closed'][Math.floor(Math.random() * 4)] as any,
-        assignedTo: i % 3 === 0 ? `Operator ${Math.floor(i / 3) + 1}` : undefined,
-        evidence: { anomalyScore: Math.random(), patterns: ['pattern1', 'pattern2'] },
-        resolution: i % 4 === 0 ? 'Issue resolved by field technician' : undefined,
-        resolvedAt: i % 4 === 0 ? new Date(Date.now() - Math.random() * 3600000) : undefined
-      }));
+      const mockAlerts: Alert[] = Array.from({ length: 15 }, (_, i) => {
+        const alertTypes = ['fraud_detection', 'maintenance', 'consumption_anomaly', 'system_error', 'tamper_detection'] as const;
+        const severities = ['low', 'medium', 'high', 'critical'] as const;
+        const statuses = ['open', 'acknowledged', 'investigating', 'resolved', 'closed'] as const;
+        const titles = [
+          'Power outage detected',
+          'Suspicious consumption pattern',
+          'Communication failure',
+          'Voltage anomaly',
+          'Meter tampering detected',
+          'Equipment maintenance required',
+          'High consumption alert',
+          'System connectivity issue'
+        ];
+
+        const alertType = alertTypes[Math.floor(Math.random() * alertTypes.length)];
+        const severity = severities[Math.floor(Math.random() * severities.length)];
+        const status = statuses[Math.floor(Math.random() * statuses.length)];
+        const detectedAt = new Date(Date.now() - Math.random() * 86400000).toISOString();
+        const createdAt = new Date(Date.now() - Math.random() * 86400000 * 7).toISOString();
+
+        return {
+          alert_id: `alert-${i + 1}`,
+          alert_type: alertType,
+          severity: severity,
+          status: status,
+          meter_id: i < 10 ? `meter-${i + 1}` : undefined,
+          customer_id: i < 10 ? `customer-${i + 1}` : undefined,
+          source_system: 'network_monitoring',
+          title: `Alert ${i + 1}: ${titles[Math.floor(Math.random() * titles.length)]}`,
+          description: `Detailed description of alert ${i + 1} with relevant information about the detected issue.`,
+          details: {
+            anomaly_score: Math.random(),
+            patterns: ['pattern1', 'pattern2'],
+            zone: `Zone ${String.fromCharCode(65 + (i % 6))}`
+          },
+          confidence_score: Math.random() * 100,
+          model_version: 'v1.2.3',
+          detection_algorithm: 'anomaly_detection_v2',
+          evidence_data: {
+            anomaly_score: Math.random(),
+            patterns: ['pattern1', 'pattern2']
+          },
+          context_data: {
+            location: `Zone ${String.fromCharCode(65 + (i % 6))}`,
+            equipment_type: 'smart_meter'
+          },
+          latitude: 40.7128 + (Math.random() - 0.5) * 0.1,
+          longitude: -74.0060 + (Math.random() - 0.5) * 0.1,
+          location_description: `Zone ${String.fromCharCode(65 + (i % 6))}`,
+          detected_at: detectedAt,
+          first_occurrence: detectedAt,
+          last_occurrence: detectedAt,
+          occurrence_count: Math.floor(Math.random() * 5) + 1,
+          assigned_to: i % 3 === 0 ? `operator-${Math.floor(i / 3) + 1}` : undefined,
+          assigned_at: i % 3 === 0 ? new Date(Date.now() - Math.random() * 3600000).toISOString() : undefined,
+          acknowledged_by: status !== 'open' ? `operator-${Math.floor(Math.random() * 5) + 1}` : undefined,
+          acknowledged_at: status !== 'open' ? new Date(Date.now() - Math.random() * 3600000).toISOString() : undefined,
+          resolved_by: status === 'resolved' || status === 'closed' ? `technician-${Math.floor(Math.random() * 3) + 1}` : undefined,
+          resolved_at: status === 'resolved' || status === 'closed' ? new Date(Date.now() - Math.random() * 3600000).toISOString() : undefined,
+          priority_score: Math.floor(Math.random() * 100) + 1,
+          escalation_level: Math.floor(Math.random() * 3) + 1,
+          created_at: createdAt,
+          updated_at: createdAt,
+          evidence_count: Math.floor(Math.random() * 5) + 1,
+          investigation_progress: status === 'investigating' ? 'Analyzing evidence and patterns' : undefined
+        };
+      });
 
       setMeters(mockMeters);
       setAlerts(mockAlerts);
@@ -183,13 +235,13 @@ export default function NetworkMonitoringPage() {
 
   const handleAlertUpdate = async (alertId: string, status: string) => {
     try {
-      await apiClient.updateAlertStatus(alertId, status);
+      await apiClient.updateAlert(alertId, { status });
       
       // Update local state
-      setAlerts(prevAlerts => 
-        prevAlerts.map(alert => 
-          alert.id === alertId 
-            ? { ...alert, status: status as any, resolvedAt: status === 'resolved' ? new Date() : alert.resolvedAt }
+      setAlerts(prevAlerts =>
+        prevAlerts.map(alert =>
+          alert.alert_id === alertId
+            ? { ...alert, status: status as any, resolved_at: status === 'resolved' ? new Date().toISOString() : alert.resolved_at }
             : alert
         )
       );
@@ -197,17 +249,15 @@ export default function NetworkMonitoringPage() {
       console.error('Failed to update alert status:', error);
       
       // Update local state anyway for demo purposes
-      setAlerts(prevAlerts => 
-        prevAlerts.map(alert => 
-          alert.id === alertId 
-            ? { ...alert, status: status as any, resolvedAt: status === 'resolved' ? new Date() : alert.resolvedAt }
+      setAlerts(prevAlerts =>
+        prevAlerts.map(alert =>
+          alert.alert_id === alertId
+            ? { ...alert, status: status as any, resolved_at: status === 'resolved' ? new Date().toISOString() : alert.resolved_at }
             : alert
         )
       );
     }
-  };
-
-  const handleAlertInvestigate = (alert: Alert) => {
+  };  const handleAlertInvestigate = (alert: Alert) => {
     console.log('Investigating alert:', alert);
     // Could open investigation tools or detailed analysis
   };

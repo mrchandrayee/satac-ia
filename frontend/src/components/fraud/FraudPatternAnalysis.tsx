@@ -26,9 +26,11 @@ interface FraudPattern {
 
 interface FraudPatternAnalysisProps {
   cases: FraudCase[];
+  onAnalyzeMeters?: (meterIds: string[], timeRangeHours: number) => Promise<void>;
+  analyzing?: boolean;
 }
 
-export default function FraudPatternAnalysis({ cases }: FraudPatternAnalysisProps) {
+export default function FraudPatternAnalysis({ cases, onAnalyzeMeters, analyzing }: FraudPatternAnalysisProps) {
   const [patterns, setPatterns] = useState<FraudPattern[]>([]);
   const [selectedTimeRange, setSelectedTimeRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
   const [selectedPattern, setSelectedPattern] = useState<FraudPattern | null>(null);

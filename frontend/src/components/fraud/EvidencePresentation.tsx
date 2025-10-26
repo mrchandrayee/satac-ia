@@ -18,6 +18,8 @@ interface EvidencePresentationProps {
   fraudCase: FraudCase;
   onClose: () => void;
   onUpdateCase: (updates: Partial<FraudCase>) => void;
+  onAnalyzeMeter?: (meterId: string, startTime: string, endTime: string) => Promise<void>;
+  analyzing?: boolean;
 }
 
 interface ConsumptionDataPoint {
@@ -27,7 +29,7 @@ interface ConsumptionDataPoint {
   anomaly: boolean;
 }
 
-export default function EvidencePresentation({ fraudCase, onClose, onUpdateCase }: EvidencePresentationProps) {
+export default function EvidencePresentation({ fraudCase, onClose, onUpdateCase, onAnalyzeMeter, analyzing }: EvidencePresentationProps) {
   const [activeTab, setActiveTab] = useState<'overview' | 'patterns' | 'timeline' | 'documentation'>('overview');
   const [notes, setNotes] = useState(fraudCase.notes || '');
 

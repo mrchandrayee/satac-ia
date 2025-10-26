@@ -13,12 +13,14 @@ import {
   CogIcon,
   BoltIcon,
   UserGroupIcon,
-  CpuChipIcon
+  CpuChipIcon,
+  ServerStackIcon
 } from "@heroicons/react/24/outline";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: HomeIcon },
   { name: "Network Monitoring", href: "/dashboard/network", icon: BoltIcon },
+  { name: "System Monitoring", href: "/dashboard/monitoring", icon: ServerStackIcon },
   { name: "Meter Data", href: "/dashboard/meters", icon: CpuChipIcon },
   { name: "Analytics", href: "/dashboard/analytics", icon: ChartBarIcon },
   { name: "Alerts", href: "/dashboard/alerts", icon: ExclamationTriangleIcon },

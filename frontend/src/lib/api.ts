@@ -6,7 +6,11 @@
 import type { 
   SubmitMeterDataRequest, 
   SubmitMeterDataBatchRequest, 
-  SubmitEncryptedMeterDataRequest 
+  SubmitEncryptedMeterDataRequest,
+  FraudAnalysisRequest,
+  BatchFraudAnalysisRequest,
+  BaselineGenerationRequest,
+  FraudDetectionSystemConfig
 } from '../types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -407,12 +411,27 @@ class ApiClient {
   }
 
   // Alert endpoints
-  async getAlerts(status?: string, severity?: string) {
-    const params = new URLSearchParams();
-    if (status) params.append('status', status);
-    if (severity) params.append('severity', severity);
-    
-    const query = params.toString() ? `?${params.toString()}` : '';
+  async getAlerts(params?: {
+    page?: number;
+    page_size?: number;
+    status?: string;
+    severity?: string;
+    alert_type?: string;
+    assigned_to?: string;
+    start_date?: string;
+    end_date?: string;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.page_size) queryParams.append('page_size', params.page_size.toString());
+    if (params?.status) queryParams.append('status', params.status);
+    if (params?.severity) queryParams.append('severity', params.severity);
+    if (params?.alert_type) queryParams.append('alert_type', params.alert_type);
+    if (params?.assigned_to) queryParams.append('assigned_to', params.assigned_to);
+    if (params?.start_date) queryParams.append('start_date', params.start_date);
+    if (params?.end_date) queryParams.append('end_date', params.end_date);
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
     return this.request(`/alerts${query}`);
   }
 
@@ -420,14 +439,115 @@ class ApiClient {
     return this.request(`/alerts/${alertId}`);
   }
 
-  async updateAlertStatus(alertId: string, status: string) {
-    return this.request(`/alerts/${alertId}/status`, {
-      method: 'PATCH',
-      body: { status },
+  async createAlert(alertData: any) {
+    return this.request('/alerts/', {
+      method: 'POST',
+      body: alertData,
     });
   }
 
+  async updateAlert(alertId: string, alertData: any) {
+    return this.request(`/alerts/${alertId}`, {
+      method: 'PUT',
+      body: alertData,
+    });
+  }
+
+  async searchAlerts(searchData: any) {
+    return this.request('/alerts/search', {
+      method: 'POST',
+      body: searchData,
+    });
+  }
+
+  async assignAlert(alertId: string, assignData: any) {
+    return this.request(`/alerts/${alertId}/assign`, {
+      method: 'POST',
+      body: assignData,
+    });
+  }
+
+  async startInvestigation(alertId: string, investigationData: any) {
+    return this.request(`/alerts/${alertId}/investigate`, {
+      method: 'POST',
+      body: investigationData,
+    });
+  }
+
+  async resolveAlert(alertId: string, resolutionData: any) {
+    return this.request(`/alerts/${alertId}/resolve`, {
+      method: 'POST',
+      body: resolutionData,
+    });
+  }
+
+  async addAlertEvidence(alertId: string, evidenceData: any) {
+    return this.request(`/alerts/${alertId}/evidence`, {
+      method: 'POST',
+      body: evidenceData,
+    });
+  }
+
+  async getAlertEvidence(alertId: string) {
+    return this.request(`/alerts/${alertId}/evidence`);
+  }
+
+  async getAlertDashboardSummary(timeRange: string = '24h') {
+    return this.request(`/alerts/dashboard/summary?time_range=${timeRange}`);
+  }
+
+  async getPendingEscalations() {
+    return this.request('/alerts/escalations/pending');
+  }
+
   // Fraud detection endpoints
+  async analyzeFraud(data: FraudAnalysisRequest) {
+    return this.request('/fraud-detection/analyze', {
+      method: 'POST',
+      body: data,
+    });
+  }
+
+  async batchAnalyzeFraud(data: BatchFraudAnalysisRequest) {
+    return this.request('/fraud-detection/batch-analyze', {
+      method: 'POST',
+      body: data,
+    });
+  }
+
+  async generateBaseline(data: BaselineGenerationRequest) {
+    return this.request('/fraud-detection/baseline/generate', {
+      method: 'POST',
+      body: data,
+    });
+  }
+
+  async getBaseline(meterId: string) {
+    return this.request(`/fraud-detection/baseline/${meterId}`);
+  }
+
+  async getFraudDetectionSystemStatus() {
+    return this.request('/fraud-detection/system/status');
+  }
+
+  async configureFraudDetectionSystem(config: FraudDetectionSystemConfig) {
+    return this.request('/fraud-detection/system/configure', {
+      method: 'POST',
+      body: config,
+    });
+  }
+
+  async retrainFraudDetectionModels() {
+    return this.request('/fraud-detection/system/retrain', {
+      method: 'POST',
+    });
+  }
+
+  async getFraudDetectionStatistics(timeRange: string = '7d') {
+    return this.request(`/fraud-detection/statistics?time_range=${timeRange}`);
+  }
+
+  // Legacy fraud endpoints (keeping for backward compatibility)
   async getFraudCases(status?: string) {
     const params = new URLSearchParams();
     if (status) params.append('status', status);
@@ -441,17 +561,315 @@ class ApiClient {
   }
 
   // Predictive maintenance endpoints
-  async getMaintenanceTasks(status?: string) {
-    const params = new URLSearchParams();
-    if (status) params.append('status', status);
-    
-    const query = params.toString() ? `?${params.toString()}` : '';
-    return this.request(`/predictive-maintenance${query}`);
+  // Sensor data submission
+  async submitSensorData(sensorData: any) {
+    return this.request('/predictive-maintenance/sensor-data', {
+      method: 'POST',
+      body: sensorData,
+    });
   }
 
-  async getEquipmentHealth(equipmentId?: string) {
-    const query = equipmentId ? `?equipment_id=${equipmentId}` : '';
-    return this.request(`/predictive-maintenance/health${query}`);
+  // Equipment health endpoints
+  async getEquipmentHealth(equipmentId: string) {
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/health`);
+  }
+
+  async getEquipmentStatus(equipmentId: string) {
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/status`);
+  }
+
+  async getEquipmentStatusHistory(equipmentId: string, params?: {
+    start_time?: string;
+    end_time?: string;
+    change_types?: string[];
+    limit?: number;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.start_time) queryParams.append('start_time', params.start_time);
+    if (params?.end_time) queryParams.append('end_time', params.end_time);
+    if (params?.change_types) {
+      params.change_types.forEach(type => queryParams.append('change_types', type));
+    }
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/status-history${query}`);
+  }
+
+  // Health summary
+  async getHealthSummary(params?: {
+    substation_name?: string;
+    equipment_type?: string;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.substation_name) queryParams.append('substation_name', params.substation_name);
+    if (params?.equipment_type) queryParams.append('equipment_type', params.equipment_type);
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request(`/predictive-maintenance/health-summary${query}`);
+  }
+
+  // Sensor management
+  async registerSensor(sensorData: any) {
+    return this.request('/predictive-maintenance/sensors/register', {
+      method: 'POST',
+      body: sensorData,
+    });
+  }
+
+  async unregisterSensor(sensorId: string) {
+    return this.request(`/predictive-maintenance/sensors/${sensorId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getSensorsStatus() {
+    return this.request('/predictive-maintenance/sensors/status');
+  }
+
+  async testSensorConnection(sensorId: string) {
+    return this.request(`/predictive-maintenance/sensors/${sensorId}/test`, {
+      method: 'POST',
+    });
+  }
+
+  // Equipment simulation
+  async simulateEquipmentData(equipmentId: string, durationMinutes: number = 60) {
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/simulate?duration_minutes=${durationMinutes}`, {
+      method: 'POST',
+    });
+  }
+
+  // Anomalies
+  async getEquipmentAnomalies(equipmentId: string, params?: {
+    start_time?: string;
+    end_time?: string;
+    severity_threshold?: number;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.start_time) queryParams.append('start_time', params.start_time);
+    if (params?.end_time) queryParams.append('end_time', params.end_time);
+    if (params?.severity_threshold) queryParams.append('severity_threshold', params.severity_threshold.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/anomalies${query}`);
+  }
+
+  // Dashboard overview
+  async getDashboardOverview() {
+    return this.request('/predictive-maintenance/dashboard/overview');
+  }
+
+  // Predictions
+  async getRULPrediction(equipmentId: string) {
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/rul-prediction`);
+  }
+
+  async getFailurePrediction(equipmentId: string, predictionHorizonHours: number = 168) {
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/failure-prediction?prediction_horizon_hours=${predictionHorizonHours}`);
+  }
+
+  // Maintenance scheduling
+  async optimizeMaintenanceSchedule(request: any) {
+    return this.request('/predictive-maintenance/maintenance-schedule/optimize', {
+      method: 'POST',
+      body: request,
+    });
+  }
+
+  async getEquipmentMaintenanceRecommendations(equipmentId: string, planningHorizonDays: number = 90) {
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/maintenance-recommendations?planning_horizon_days=${planningHorizonDays}`);
+  }
+
+  // Algorithms
+  async getAlgorithmsStatus() {
+    return this.request('/predictive-maintenance/algorithms/status');
+  }
+
+  // Work orders
+  async createWorkOrder(workOrderData: any) {
+    return this.request('/predictive-maintenance/work-orders', {
+      method: 'POST',
+      body: workOrderData,
+    });
+  }
+
+  async getWorkOrders(params?: {
+    equipment_id?: string;
+    status?: string;
+    priority?: string;
+    limit?: number;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.equipment_id) queryParams.append('equipment_id', params.equipment_id);
+    if (params?.status) queryParams.append('status', params.status);
+    if (params?.priority) queryParams.append('priority', params.priority);
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request(`/predictive-maintenance/work-orders${query}`);
+  }
+
+  async createEmergencyWorkOrder(equipmentId: string, description: string, createdBy: string) {
+    return this.request(`/predictive-maintenance/work-orders/emergency?equipment_id=${equipmentId}&description=${encodeURIComponent(description)}&created_by=${createdBy}`, {
+      method: 'POST',
+    });
+  }
+
+  async getWorkOrder(workOrderId: string) {
+    return this.request(`/predictive-maintenance/work-orders/${workOrderId}`);
+  }
+
+  async getWorkOrderTasks(workOrderId: string) {
+    return this.request(`/predictive-maintenance/work-orders/${workOrderId}/tasks`);
+  }
+
+  async assignWorkOrder(workOrderId: string, assignmentData: any) {
+    return this.request(`/predictive-maintenance/work-orders/${workOrderId}/assign`, {
+      method: 'PUT',
+      body: assignmentData,
+    });
+  }
+
+  async updateWorkOrderProgress(workOrderId: string, progressData: any) {
+    return this.request(`/predictive-maintenance/work-orders/${workOrderId}/progress`, {
+      method: 'PUT',
+      body: progressData,
+    });
+  }
+
+  async completeWorkOrder(workOrderId: string, completionData: any) {
+    return this.request(`/predictive-maintenance/work-orders/${workOrderId}/complete`, {
+      method: 'PUT',
+      body: completionData,
+    });
+  }
+
+  async prioritizeWorkOrders(workOrderIds: string[]) {
+    return this.request('/predictive-maintenance/work-orders/prioritize', {
+      method: 'POST',
+      body: workOrderIds,
+    });
+  }
+
+  // Maintenance performance
+  async getMaintenancePerformance(equipmentId: string, params?: {
+    start_date?: string;
+    end_date?: string;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.start_date) queryParams.append('start_date', params.start_date);
+    if (params?.end_date) queryParams.append('end_date', params.end_date);
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/maintenance-performance${query}`);
+  }
+
+  // Work orders summary
+  async getWorkOrdersSummary() {
+    return this.request('/predictive-maintenance/work-orders/summary');
+  }
+
+  // Maintenance history
+  async getEquipmentMaintenanceHistory(equipmentId: string, params?: {
+    start_date?: string;
+    end_date?: string;
+    maintenance_type?: string;
+    limit?: number;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.start_date) queryParams.append('start_date', params.start_date);
+    if (params?.end_date) queryParams.append('end_date', params.end_date);
+    if (params?.maintenance_type) queryParams.append('maintenance_type', params.maintenance_type);
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request(`/predictive-maintenance/equipment/${equipmentId}/maintenance-history${query}`);
+  }
+
+  // Maintenance dashboard
+  async getMaintenanceDashboard() {
+    return this.request('/predictive-maintenance/maintenance-dashboard');
+  }
+
+  // Validation endpoints
+  async validateRULPredictions(validationPeriodDays: number = 365, equipmentIds?: string[]) {
+    const queryParams = new URLSearchParams();
+    queryParams.append('validation_period_days', validationPeriodDays.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request('/predictive-maintenance/validation/rul-predictions', {
+      method: 'POST',
+      body: equipmentIds || [],
+    });
+  }
+
+  async validateFailurePredictions(validationPeriodDays: number = 365, predictionHorizonHours: number = 72, equipmentIds?: string[]) {
+    const queryParams = new URLSearchParams();
+    queryParams.append('validation_period_days', validationPeriodDays.toString());
+    queryParams.append('prediction_horizon_hours', predictionHorizonHours.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request('/predictive-maintenance/validation/failure-predictions', {
+      method: 'POST',
+      body: equipmentIds || [],
+    });
+  }
+
+  async validateMaintenanceScheduling(validationPeriodDays: number = 180, equipmentIds?: string[]) {
+    const queryParams = new URLSearchParams();
+    queryParams.append('validation_period_days', validationPeriodDays.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request('/predictive-maintenance/validation/maintenance-scheduling', {
+      method: 'POST',
+      body: equipmentIds || [],
+    });
+  }
+
+  async validateHealthMonitoring(validationPeriodDays: number = 90, equipmentIds?: string[]) {
+    const queryParams = new URLSearchParams();
+    queryParams.append('validation_period_days', validationPeriodDays.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request('/predictive-maintenance/validation/health-monitoring', {
+      method: 'POST',
+      body: equipmentIds || [],
+    });
+  }
+
+  async runAllValidations(equipmentIds?: string[]) {
+    return this.request('/predictive-maintenance/validation/run-all', {
+      method: 'POST',
+      body: equipmentIds || [],
+    });
+  }
+
+  async getValidationSummary() {
+    return this.request('/predictive-maintenance/validation/summary');
+  }
+
+  // Validation dashboard methods
+  async getValidationResults() {
+    return this.request('/predictive-maintenance/validation/results');
+  }
+
+  async getAlgorithmPerformance() {
+    return this.request('/predictive-maintenance/validation/algorithm-performance');
+  }
+
+  async runValidationTest(testConfig?: any) {
+    return this.request('/predictive-maintenance/validation/run-test', {
+      method: 'POST',
+      body: testConfig || {},
+    });
+  }
+
+  async updateAlgorithmConfig(config: any) {
+    return this.request('/predictive-maintenance/validation/algorithm-config', {
+      method: 'PUT',
+      body: config,
+    });
   }
 
   // Analytics endpoints
@@ -493,6 +911,69 @@ class ApiClient {
     return this.request(`/analytics/dashboard?time_range=${timeRange}`);
   }
 
+  // Monitoring endpoints
+  async getSystemHealth() {
+    return this.request('/monitoring/health');
+  }
+
+  async getComponentHealth(component: string) {
+    return this.request(`/monitoring/health/${component}`);
+  }
+
+  async triggerHealthCheck() {
+    return this.request('/monitoring/health/check', {
+      method: 'POST',
+    });
+  }
+
+  async getSystemMetrics() {
+    return this.request('/monitoring/metrics/system');
+  }
+
+  async getMonitoringAlerts(severity?: string) {
+    const params = new URLSearchParams();
+    if (severity) params.append('severity', severity);
+    
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return this.request(`/monitoring/alerts${query}`);
+  }
+
+  async getAlertHistory(limit: number = 100) {
+    return this.request(`/monitoring/alerts/history?limit=${limit}`);
+  }
+
+  async acknowledgeMonitoringAlert(alertId: string, acknowledgeData: any) {
+    return this.request(`/monitoring/alerts/${alertId}/acknowledge`, {
+      method: 'POST',
+      body: acknowledgeData,
+    });
+  }
+
+  async resolveMonitoringAlert(alertId: string, resolveData: any) {
+    return this.request(`/monitoring/alerts/${alertId}/resolve`, {
+      method: 'POST',
+      body: resolveData,
+    });
+  }
+
+  async handleSmsWebhook(webhookData: any) {
+    return this.request('/monitoring/alerts/webhook/sms', {
+      method: 'POST',
+      body: webhookData,
+    });
+  }
+
+  async createTestAlert(testData?: any) {
+    return this.request('/monitoring/alerts/test', {
+      method: 'POST',
+      body: testData || {},
+    });
+  }
+
+  async getMonitoringStatus() {
+    return this.request('/monitoring/status');
+  }
+
   // Dashboard data aggregation
   async getDashboardData() {
     try {
@@ -507,7 +988,7 @@ class ApiClient {
         this.getConsumptionAnalytics(),
         this.getAlerts(),
         this.getFraudCases(),
-        this.getMaintenanceTasks()
+        this.getWorkOrders({ limit: 10 })
       ]);
 
       return {
