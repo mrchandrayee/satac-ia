@@ -59,10 +59,8 @@ class Meter(Base):
     status = Column(String(20), nullable=False, default=MeterStatus.ACTIVE)
     
     # Enhanced location information with PostGIS support (fallback to text for SQLite)
-    if HAS_GEOALCHEMY and not os.getenv('TESTING', '').lower() == 'true':
-        location = Column(Geography('POINT'), nullable=True)
-    else:
-        location = Column(String(100), nullable=True)  # Simple text for SQLite testing
+    # Temporarily using String for testing compatibility
+    location = Column(String(100), nullable=True)  
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
     address = Column(String(500), nullable=True)

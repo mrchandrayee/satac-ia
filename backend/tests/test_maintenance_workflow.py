@@ -6,7 +6,7 @@ Tests work order creation, assignment, progress tracking, and completion.
 import pytest
 import asyncio
 from datetime import datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from typing import Dict, Any
 
 from app.services.predictive_maintenance.maintenance_workflow import (
@@ -86,7 +86,7 @@ class TestMaintenanceWorkflowManager:
         db_mock = AsyncMock()
         
         # Mock equipment CRUD
-        with pytest.mock.patch(
+        with patch(
             'app.services.predictive_maintenance.maintenance_workflow.ProductionEquipmentCRUD.get_equipment_by_id',
             return_value=sample_equipment
         ):
@@ -115,7 +115,7 @@ class TestMaintenanceWorkflowManager:
         db_mock = AsyncMock()
         
         # Mock equipment CRUD
-        with pytest.mock.patch(
+        with patch(
             'app.services.predictive_maintenance.maintenance_workflow.ProductionEquipmentCRUD.get_equipment_by_id',
             return_value=sample_equipment
         ):
@@ -142,7 +142,7 @@ class TestMaintenanceWorkflowManager:
         # Create a work order first
         db_mock = AsyncMock()
         
-        with pytest.mock.patch(
+        with patch(
             'app.services.predictive_maintenance.maintenance_workflow.ProductionEquipmentCRUD.get_equipment_by_id',
             return_value=sample_equipment
         ):
@@ -178,7 +178,7 @@ class TestMaintenanceWorkflowManager:
         # Create and assign a work order
         db_mock = AsyncMock()
         
-        with pytest.mock.patch(
+        with patch(
             'app.services.predictive_maintenance.maintenance_workflow.ProductionEquipmentCRUD.get_equipment_by_id',
             return_value=sample_equipment
         ):
@@ -219,7 +219,7 @@ class TestMaintenanceWorkflowManager:
         # Create a work order
         db_mock = AsyncMock()
         
-        with pytest.mock.patch(
+        with patch(
             'app.services.predictive_maintenance.maintenance_workflow.ProductionEquipmentCRUD.get_equipment_by_id',
             return_value=sample_equipment
         ):
@@ -241,7 +241,7 @@ class TestMaintenanceWorkflowManager:
         db_mock.refresh = AsyncMock()
         
         # Mock equipment update
-        with pytest.mock.patch(
+        with patch(
             'app.services.predictive_maintenance.maintenance_workflow.ProductionEquipmentCRUD.get_equipment_by_id',
             return_value=sample_equipment
         ):
@@ -292,7 +292,7 @@ class TestMaintenanceWorkflowManager:
             )
         ]
         
-        with pytest.mock.patch(
+        with patch(
             'app.services.predictive_maintenance.maintenance_workflow.ProductionEquipmentCRUD.get_equipment_by_id',
             return_value=sample_equipment
         ):

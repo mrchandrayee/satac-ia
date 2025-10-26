@@ -7,7 +7,7 @@ import pytest
 import pytest_asyncio
 from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, selectinload
 
 from app.db.postgres import Base
 from app.models.alert import (
@@ -25,24 +25,9 @@ TEST_DATABASE_URL = "sqlite+aiosqlite:///./test_alert.db"
 
 
 @pytest_asyncio.fixture
-async def async_session():
-    """Create async database session for testing."""
-    engine = create_async_engine(TEST_DATABASE_URL, echo=False)
-    
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    
-    AsyncSessionLocal = sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False
-    )
-    
-    async with AsyncSessionLocal() as session:
-        yield session
-    
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-    
-    await engine.dispose()
+async def async_session(test_db_session):
+    """Use the conftest test database session fixture."""
+    yield test_db_session
 
 
 @pytest_asyncio.fixture
@@ -170,8 +155,12 @@ class TestAlertModel:
         
         await async_session.commit()
         
-        # Test relationships
-        await async_session.refresh(alert)
+        # Test relationships - query with selectinload to eagerly load notifications
+        from sqlalchemy import select
+        stmt = select(Alert).options(selectinload(Alert.notifications)).where(Alert.alert_id == "ALT-REL-001")
+        result = await async_session.execute(stmt)
+        alert = result.scalar_one()
+        
         assert alert.meter is not None
         assert alert.meter.meter_id == sample_meter.meter_id
         assert len(alert.notifications) == 1

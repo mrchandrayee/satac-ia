@@ -12,7 +12,7 @@ from sqlalchemy import text
 
 from app.db.postgres import Base
 from app.models.meter import (
-    Meter, MeterConsumption, PowerQuality, MeterStatus,
+    Meter, MeterConsumption, PowerQuality, MeterStatusRecord,
     MeterRegistration, MeterConsumptionCreate, MeterReadingData,
     MeterStatus as MeterStatusEnum, ConnectionType
 )
@@ -280,7 +280,7 @@ class TestMeterStatusModel:
         async_session.add(meter)
         
         # Create status record
-        status = MeterStatus(
+        status = MeterStatusRecord(
             meter_id="MTR-006",
             timestamp=datetime.utcnow(),
             tamper_detected=True,

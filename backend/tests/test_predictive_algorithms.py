@@ -3,8 +3,9 @@ Tests for predictive maintenance algorithms.
 """
 
 import pytest
+import asyncio
 from datetime import datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.services.predictive_maintenance.predictive_algorithms import (
     PredictiveMaintenanceAlgorithms,
@@ -91,8 +92,8 @@ async def test_rul_prediction_normal_conditions(predictive_algorithms, sample_tr
     db_mock = AsyncMock()
     
     # Mock CRUD calls
-    with pytest.mock.patch('app.crud.production_equipment.ProductionEquipmentCRUD.get_equipment_by_id') as mock_get_equipment:
-        with pytest.mock.patch('app.crud.production_equipment.EquipmentMeasurementCRUD.get_measurements_in_range') as mock_get_measurements:
+    with patch('app.crud.production_equipment.ProductionEquipmentCRUD.get_equipment_by_id') as mock_get_equipment:
+        with patch('app.crud.production_equipment.EquipmentMeasurementCRUD.get_measurements_in_range') as mock_get_measurements:
             
             mock_get_equipment.return_value = sample_transformer
             mock_get_measurements.return_value = sample_measurements

@@ -16,6 +16,7 @@ celery
 
 # Caching
 redis
+aioredis
 
 # Security
 cryptography
