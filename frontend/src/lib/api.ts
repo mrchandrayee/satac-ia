@@ -3,6 +3,12 @@
  * Provides centralized HTTP client with authentication and error handling
  */
 
+import type { 
+  SubmitMeterDataRequest, 
+  SubmitMeterDataBatchRequest, 
+  SubmitEncryptedMeterDataRequest 
+} from '../types';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const API_VERSION = '/api/v1';
 
@@ -28,7 +34,7 @@ class ApiClient {
 
   private getAuthToken(): string | null {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('edg_auth_token');
+      return localStorage.getItem('edg_access_token');
     }
     return null;
   }
@@ -82,10 +88,10 @@ class ApiClient {
   }
 
   // Authentication endpoints
-  async login(username: string, password: string) {
+  async login(credentials: { username: string; password: string; mfa_code?: string }) {
     return this.request('/auth/login', {
       method: 'POST',
-      body: { username, password },
+      body: credentials,
       requireAuth: false,
     });
   }
@@ -93,6 +99,66 @@ class ApiClient {
   async logout() {
     return this.request('/auth/logout', {
       method: 'POST',
+    });
+  }
+
+  async getCurrentUser() {
+    return this.request('/auth/me');
+  }
+
+  async setupMFA() {
+    return this.request('/auth/setup-mfa', {
+      method: 'POST',
+    });
+  }
+
+  async enableMFA(mfaCode: string) {
+    const params = new URLSearchParams({ mfa_code: mfaCode });
+    return this.request(`/auth/enable-mfa?${params.toString()}`, {
+      method: 'POST',
+    });
+  }
+
+  async disableMFA(password: string, mfaCode: string) {
+    const params = new URLSearchParams({ password, mfa_code: mfaCode });
+    return this.request(`/auth/disable-mfa?${params.toString()}`, {
+      method: 'POST',
+    });
+  }
+
+  async getUserSessions() {
+    return this.request('/auth/sessions');
+  }
+
+  async revokeSession(sessionId: string) {
+    return this.request(`/auth/sessions/${sessionId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async refreshToken(refreshToken: string) {
+    const params = new URLSearchParams({ refresh_token: refreshToken });
+    return this.request(`/auth/refresh?${params.toString()}`, {
+      method: 'POST',
+      requireAuth: false,
+    });
+  }
+
+  async createUser(userData: any) {
+    return this.request('/auth/users', {
+      method: 'POST',
+      body: userData,
+    });
+  }
+
+  async getUsers(skip: number = 0, limit: number = 100) {
+    return this.request(`/auth/users?skip=${skip}&limit=${limit}`);
+  }
+
+  async updateUser(userId: string, userData: any) {
+    return this.request(`/auth/users/${userId}`, {
+      method: 'PUT',
+      body: userData,
     });
   }
 
@@ -119,13 +185,74 @@ class ApiClient {
     });
   }
 
+  // Specific meter-data API endpoints
+  async submitMeterDataEncrypted(data: SubmitMeterDataRequest) {
+    return this.request('/meter-data/submit', {
+      method: 'POST',
+      body: data,
+    });
+  }
+
+  async submitMeterDataBatch(data: SubmitMeterDataBatchRequest) {
+    return this.request('/meter-data/submit-batch', {
+      method: 'POST',
+      body: data,
+    });
+  }
+
+  async getMeterLatestReadings(meterId: string) {
+    return this.request(`/meter-data/meter/${meterId}/latest`);
+  }
+
+  async getMeterDataHealth(meterId: string) {
+    return this.request(`/meter-data/meter/${meterId}/health`);
+  }
+
+  async getSystemStatistics(startDate?: string, endDate?: string) {
+    const params = new URLSearchParams();
+    if (startDate) params.append('start_date', startDate);
+    if (endDate) params.append('end_date', endDate);
+    
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return this.request(`/meter-data/statistics${query}`);
+  }
+
+  async submitEncryptedMeterData(data: SubmitEncryptedMeterDataRequest) {
+    return this.request('/meter-data/submit-encrypted', {
+      method: 'POST',
+      body: data,
+    });
+  }
+
+  async getMeterDataSystemHealth() {
+    return this.request('/meter-data/health');
+  }
+
   // Customer endpoints
-  async getCustomers(page: number = 1, limit: number = 50) {
-    return this.request(`/customers?page=${page}&limit=${limit}`);
+  async getCustomers(params?: {
+    page?: number;
+    page_size?: number;
+    region?: string;
+    customer_type?: string;
+    is_active?: boolean;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.page_size) queryParams.append('page_size', params.page_size.toString());
+    if (params?.region) queryParams.append('region', params.region);
+    if (params?.customer_type) queryParams.append('customer_type', params.customer_type);
+    if (params?.is_active !== undefined) queryParams.append('is_active', params.is_active.toString());
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request(`/customers${query}`);
   }
 
   async getCustomer(customerId: string) {
     return this.request(`/customers/${customerId}`);
+  }
+
+  async getCustomerByAccount(accountNumber: string) {
+    return this.request(`/customers/account/${accountNumber}`);
   }
 
   async createCustomer(customerData: any) {
@@ -142,13 +269,101 @@ class ApiClient {
     });
   }
 
+  async deactivateCustomer(customerId: string) {
+    return this.request(`/customers/${customerId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async searchCustomers(searchData: any) {
+    return this.request('/customers/search', {
+      method: 'POST',
+      body: searchData,
+    });
+  }
+
+  // Customer meter assignment endpoints
+  async assignMeterToCustomer(customerId: string, meterData: any) {
+    return this.request(`/customers/${customerId}/meters`, {
+      method: 'POST',
+      body: meterData,
+    });
+  }
+
+  async getCustomerMeters(customerId: string) {
+    return this.request(`/customers/${customerId}/meters`);
+  }
+
+  async removeMeterFromCustomer(customerId: string, meterId: string) {
+    return this.request(`/customers/${customerId}/meters/${meterId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Customer preferences endpoints
+  async getCustomerPreferences(customerId: string) {
+    return this.request(`/customers/${customerId}/preferences`);
+  }
+
+  async updateCustomerPreferences(customerId: string, preferencesData: any) {
+    return this.request(`/customers/${customerId}/preferences`, {
+      method: 'PUT',
+      body: preferencesData,
+    });
+  }
+
+  async getDetailedCustomerPreferences(customerId: string) {
+    return this.request(`/customers/${customerId}/preferences/detailed`);
+  }
+
+  async manageCommunicationOptIn(customerId: string, optInData: any) {
+    return this.request(`/customers/${customerId}/preferences/communication-opt`, {
+      method: 'POST',
+      body: optInData,
+    });
+  }
+
+  async bulkUpdatePreferences(customerId: string, preferencesData: any) {
+    return this.request(`/customers/${customerId}/preferences/bulk`, {
+      method: 'PUT',
+      body: preferencesData,
+    });
+  }
+
+  async getCommunicationStatus(customerId: string) {
+    return this.request(`/customers/${customerId}/preferences/communication-status`);
+  }
+
+  // Customer consumption endpoints
+  async getCustomerConsumptionSummary(customerId: string) {
+    return this.request(`/customers/${customerId}/consumption-summary`);
+  }
+
   // Meter endpoints
-  async getMeters(page: number = 1, limit: number = 50) {
-    return this.request(`/meters?page=${page}&limit=${limit}`);
+  async getMeters(params?: {
+    page?: number;
+    page_size?: number;
+    zone?: string;
+    status?: string;
+    manufacturer?: string;
+  }) {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.page_size) queryParams.append('page_size', params.page_size.toString());
+    if (params?.zone) queryParams.append('zone', params.zone);
+    if (params?.status) queryParams.append('status', params.status);
+    if (params?.manufacturer) queryParams.append('manufacturer', params.manufacturer);
+
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    return this.request(`/meters${query}`);
   }
 
   async getMeter(meterId: string) {
     return this.request(`/meters/${meterId}`);
+  }
+
+  async getMeterBySerial(serialNumber: string) {
+    return this.request(`/meters/serial/${serialNumber}`);
   }
 
   async registerMeter(meterData: any) {
@@ -163,6 +378,32 @@ class ApiClient {
       method: 'PUT',
       body: meterData,
     });
+  }
+
+  async configureMeter(meterId: string, configData: any) {
+    return this.request(`/meters/${meterId}/configure`, {
+      method: 'POST',
+      body: configData,
+    });
+  }
+
+  async searchMeters(searchData: any) {
+    return this.request('/meters/search', {
+      method: 'POST',
+      body: searchData,
+    });
+  }
+
+  async getMeterStatus(meterId: string) {
+    return this.request(`/meters/${meterId}/status`);
+  }
+
+  async getMeterHealth(meterId: string) {
+    return this.request(`/meters/${meterId}/health`);
+  }
+
+  async getMeterMaintenance(meterId: string) {
+    return this.request(`/meters/${meterId}/maintenance`);
   }
 
   // Alert endpoints

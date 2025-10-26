@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth";
 import Sidebar from "@/components/layout/Sidebar";
 import Header from "@/components/layout/Header";
 
@@ -10,22 +11,17 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const { isAuthenticated, isLoading, logout } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem("edg_auth_token");
-    if (!token) {
+    if (!isLoading && !isAuthenticated) {
       router.push("/");
-    } else {
-      setIsAuthenticated(true);
     }
-    setIsLoading(false);
-  }, [router]);
+  }, [isAuthenticated, isLoading, router]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("edg_auth_token");
+  const handleLogout = async () => {
+    await logout();
     router.push("/");
   };
 

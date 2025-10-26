@@ -68,7 +68,7 @@ export default function NetworkMonitoringPage() {
   const loadNetworkData = async () => {
     try {
       const [metersResponse, alertsResponse, networkAnalytics] = await Promise.all([
-        apiClient.getMeters(1, 100),
+        apiClient.getMeters({ page: 1, page_size: 100 }),
         apiClient.getAlerts(),
         apiClient.getNetworkAnalytics('1h')
       ]);
@@ -129,21 +129,27 @@ export default function NetworkMonitoringPage() {
       
       // Generate mock data for demonstration
       const mockMeters: Meter[] = Array.from({ length: 50 }, (_, i) => ({
-        id: `meter-${i + 1}`,
-        serialNumber: `EDG${String(i + 1).padStart(6, '0')}`,
-        customerId: `customer-${i + 1}`,
-        location: {
-          latitude: -9.5 + (Math.random() - 0.5) * 0.1,
-          longitude: -13.7 + (Math.random() - 0.5) * 0.1,
-          address: `Address ${i + 1}`,
-          zone: `Zone ${String.fromCharCode(65 + (i % 6))}`
-        },
-        status: ['online', 'offline', 'maintenance'][Math.floor(Math.random() * 3)] as 'online' | 'offline' | 'maintenance',
-        lastReading: new Date(Date.now() - Math.random() * 3600000),
-        installationDate: new Date(2023, Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1),
-        meterType: 'Smart Meter v2.1',
-        communicationType: ['GPRS', 'LoRaWAN', 'Ethernet'][Math.floor(Math.random() * 3)] as 'GPRS' | 'LoRaWAN' | 'Ethernet',
-        firmwareVersion: '2.1.3'
+        meter_id: `meter-${i + 1}`,
+        serial_number: `EDG${String(i + 1).padStart(6, '0')}`,
+        manufacturer: ['Siemens', 'Schneider', 'ABB', 'GE'][Math.floor(Math.random() * 4)],
+        model: `SM-${String(Math.floor(Math.random() * 10) + 1).padStart(3, '0')}`,
+        firmware_version: `2.${Math.floor(Math.random() * 5)}.${Math.floor(Math.random() * 10)}`,
+        status: ['online', 'offline', 'maintenance', 'error'][Math.floor(Math.random() * 4)],
+        installation_date: new Date(2023, Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1).toISOString(),
+        last_maintenance: new Date(Date.now() - Math.random() * 365 * 24 * 60 * 60 * 1000).toISOString(),
+        latitude: -9.5 + (Math.random() - 0.5) * 0.1,
+        longitude: -13.7 + (Math.random() - 0.5) * 0.1,
+        address: `Address ${i + 1}, City ${String.fromCharCode(65 + (i % 6))}`,
+        zone: `Zone ${String.fromCharCode(65 + (i % 6))}`,
+        max_current: 100,
+        voltage_rating: 230,
+        accuracy_class: '0.2',
+        communication_type: ['GPRS', 'LoRaWAN', 'Ethernet'][Math.floor(Math.random() * 3)],
+        created_at: new Date(2023, Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1).toISOString(),
+        updated_at: new Date().toISOString(),
+        days_since_maintenance: Math.floor(Math.random() * 365),
+        communication_quality: Math.floor(Math.random() * 100) + 1,
+        last_reading_time: new Date(Date.now() - Math.random() * 3600000).toISOString()
       }));
 
       const mockAlerts: Alert[] = Array.from({ length: 15 }, (_, i) => ({

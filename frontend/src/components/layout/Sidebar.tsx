@@ -2,20 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  HomeIcon, 
-  ChartBarIcon, 
+import { useAuth } from "@/lib/auth";
+import {
+  HomeIcon,
+  ChartBarIcon,
   ExclamationTriangleIcon,
   ShieldExclamationIcon,
   WrenchScrewdriverIcon,
   UsersIcon,
   CogIcon,
-  BoltIcon
+  BoltIcon,
+  UserGroupIcon,
+  CpuChipIcon
 } from "@heroicons/react/24/outline";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: HomeIcon },
   { name: "Network Monitoring", href: "/dashboard/network", icon: BoltIcon },
+  { name: "Meter Data", href: "/dashboard/meters", icon: CpuChipIcon },
   { name: "Analytics", href: "/dashboard/analytics", icon: ChartBarIcon },
   { name: "Alerts", href: "/dashboard/alerts", icon: ExclamationTriangleIcon },
   { name: "Fraud Detection", href: "/dashboard/fraud", icon: ShieldExclamationIcon },
@@ -24,8 +28,15 @@ const navigation = [
   { name: "Settings", href: "/dashboard/settings", icon: CogIcon },
 ];
 
+const adminNavigation = [
+  { name: "User Management", href: "/dashboard/users", icon: UserGroupIcon },
+];
+
 export default function Sidebar() {
+  const { user } = useAuth();
   const pathname = usePathname();
+
+  const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';
 
   return (
     <div className="dashboard-sidebar">
@@ -63,6 +74,38 @@ export default function Sidebar() {
               </li>
             );
           })}
+
+          {isAdmin && (
+            <>
+              <li className="pt-4">
+                <div className="px-3 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                  Administration
+                </div>
+              </li>
+              {adminNavigation.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <li key={item.name}>
+                    <Link
+                      href={item.href}
+                      className={`
+                        group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors
+                        ${isActive 
+                          ? "bg-gray-800 text-white" 
+                          : "text-gray-300 hover:bg-gray-800 hover:text-white"
+                        }
+                      `}
+                    >
+                      <item.icon 
+                        className={`mr-3 h-5 w-5 flex-shrink-0 ${isActive ? "text-white" : "text-gray-400 group-hover:text-white"}`}
+                      />
+                      {item.name}
+                    </Link>
+                  </li>
+                );
+              })}
+            </>
+          )}
         </ul>
       </nav>
 

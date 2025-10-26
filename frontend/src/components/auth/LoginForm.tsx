@@ -1,42 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { apiClient } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 interface LoginFormProps {
-  onLoginSuccess: (token: string) => void;
+  onLoginSuccess?: () => void;
 }
 
 export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
+  const { login, isLoading, requiresMFA } = useAuth();
   const [formData, setFormData] = useState({
     username: "",
     password: "",
+    mfaCode: "",
   });
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
     setError("");
 
     try {
-      // For now, simulate authentication since backend auth isn't implemented yet
-      // In production, this would call the actual auth endpoint
-      if (formData.username && formData.password) {
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Generate a mock token for development
-        const mockToken = `mock_token_${Date.now()}`;
-        onLoginSuccess(mockToken);
-      } else {
-        setError("Please enter both username and password");
+      await login({
+        username: formData.username,
+        password: formData.password,
+        ...(requiresMFA && { mfa_code: formData.mfaCode }),
+      });
+
+      if (onLoginSuccess) {
+        onLoginSuccess();
       }
-    } catch (err) {
-      setError("Authentication failed. Please try again.");
-    } finally {
-      setIsLoading(false);
+    } catch (err: any) {
+      setError(err.message || "Authentication failed. Please try again.");
     }
   };
 
@@ -74,12 +69,29 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
             name="password"
             type="password"
             required
-            className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+            className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
             placeholder="Password"
             value={formData.password}
             onChange={handleChange}
           />
         </div>
+        {requiresMFA && (
+          <div>
+            <label htmlFor="mfaCode" className="sr-only">
+              MFA Code
+            </label>
+            <input
+              id="mfaCode"
+              name="mfaCode"
+              type="text"
+              required
+              className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+              placeholder="MFA Code"
+              value={formData.mfaCode}
+              onChange={handleChange}
+            />
+          </div>
+        )}
       </div>
 
       {error && (
@@ -96,6 +108,8 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
         >
           {isLoading ? (
             <div className="loading-spinner h-4 w-4"></div>
+          ) : requiresMFA ? (
+            "Verify MFA"
           ) : (
             "Sign in"
           )}
@@ -103,7 +117,7 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
       </div>
 
       <div className="text-sm text-gray-600 text-center">
-        <p>Demo credentials: Any username/password combination</p>
+        <p>Enter your credentials to access the EDG-IA Dashboard</p>
       </div>
     </form>
   );

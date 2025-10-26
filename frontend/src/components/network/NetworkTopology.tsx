@@ -84,7 +84,7 @@ export default function NetworkTopology({ meters, alerts, onNodeClick }: Network
           x: gatewayX,
           y: gatewayY,
           status: 'online',
-          data: { name: `Gateway ${Math.floor(index / 5) + 1}`, type: meter.communicationType },
+          data: { name: `Gateway ${Math.floor(index / 5) + 1}`, type: meter.communication_type },
           connections: [transformer.id]
         });
       }
@@ -93,11 +93,11 @@ export default function NetworkTopology({ meters, alerts, onNodeClick }: Network
       const meterY = transformer.y + Math.sin(angle) * radius + 100;
 
       networkNodes.push({
-        id: meter.id,
+        id: meter.meter_id,
         type: 'meter',
         x: meterX,
         y: meterY,
-        status: meter.status,
+        status: meter.status as 'online' | 'offline' | 'maintenance' | 'error',
         data: meter,
         connections: [`gateway-${Math.floor(index / 5)}`]
       });
@@ -184,7 +184,7 @@ export default function NetworkTopology({ meters, alerts, onNodeClick }: Network
           textAnchor="middle"
           className="text-xs fill-gray-600 pointer-events-none"
         >
-          {node.type === 'meter' ? node.data.serialNumber?.slice(-4) : node.data.name}
+          {node.type === 'meter' ? node.data.serial_number?.slice(-4) : node.data.name}
         </text>
       </g>
     ));
@@ -229,7 +229,7 @@ export default function NetworkTopology({ meters, alerts, onNodeClick }: Network
           <div className="absolute top-4 right-4 bg-white border border-gray-200 rounded-lg p-4 shadow-lg max-w-xs">
             <div className="flex items-center justify-between mb-2">
               <h4 className="font-semibold text-gray-900">
-                {selectedNode.type === 'meter' ? selectedNode.data.serialNumber : selectedNode.data.name}
+                {selectedNode.type === 'meter' ? selectedNode.data.serial_number : selectedNode.data.name}
               </h4>
               <button
                 onClick={() => setSelectedNode(null)}
@@ -258,15 +258,15 @@ export default function NetworkTopology({ meters, alerts, onNodeClick }: Network
                 <>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Location:</span>
-                    <span>{selectedNode.data.location?.zone || 'N/A'}</span>
+                    <span>{selectedNode.data.zone || 'N/A'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Communication:</span>
-                    <span>{selectedNode.data.communicationType}</span>
+                    <span>{selectedNode.data.communication_type}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Last Reading:</span>
-                    <span>{new Date(selectedNode.data.lastReading).toLocaleTimeString()}</span>
+                    <span>{new Date(selectedNode.data.last_reading_time).toLocaleTimeString()}</span>
                   </div>
                 </>
               )}

@@ -1,28 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth";
 import LoginForm from "@/components/auth/LoginForm";
 
 export default function HomePage() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    // Check if user is already authenticated
-    const token = localStorage.getItem("edg_auth_token");
-    if (token) {
-      setIsAuthenticated(true);
+    if (isAuthenticated) {
       router.push("/dashboard");
-    } else {
-      setIsLoading(false);
     }
-  }, [router]);
+  }, [isAuthenticated, router]);
 
-  const handleLoginSuccess = (token: string) => {
-    localStorage.setItem("edg_auth_token", token);
-    setIsAuthenticated(true);
+  const handleLoginSuccess = () => {
     router.push("/dashboard");
   };
 
