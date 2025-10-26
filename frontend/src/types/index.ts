@@ -8,7 +8,7 @@ export interface User {
   username: string;
   email: string;
   full_name: string;
-  role: 'super_admin' | 'admin' | 'operator' | 'viewer';
+  role: 'super_admin' | 'system_admin' | 'network_operator' | 'maintenance_technician' | 'customer_service' | 'analyst' | 'viewer';
   is_active: boolean;
   is_verified: boolean;
   mfa_enabled: boolean;
@@ -52,14 +52,14 @@ export interface CreateUserRequest {
   username: string;
   email: string;
   full_name: string;
-  role: 'super_admin' | 'admin' | 'operator' | 'viewer';
+  role: 'super_admin' | 'system_admin' | 'network_operator' | 'maintenance_technician' | 'customer_service' | 'analyst' | 'viewer';
   password: string;
 }
 
 export interface UpdateUserRequest {
   email?: string;
   full_name?: string;
-  role?: 'super_admin' | 'admin' | 'operator' | 'viewer';
+  role?: 'super_admin' | 'system_admin' | 'network_operator' | 'maintenance_technician' | 'customer_service' | 'analyst' | 'viewer';
   is_active?: boolean;
 }
 

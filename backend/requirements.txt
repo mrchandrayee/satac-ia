@@ -20,7 +20,7 @@ aioredis
 
 # Security
 cryptography
-passlib[bcrypt]
+passlib[argon2]
 python-jose[cryptography]
 pyotp
 qrcode[pil]

@@ -6,17 +6,39 @@ import { useAuth } from "@/lib/auth";
 import LoginForm from "@/components/auth/LoginForm";
 
 export default function LoginPage() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (isAuthenticated) {
-      router.push("/dashboard");
+    if (isAuthenticated && user) {
+      // Role-based redirection
+      switch (user.role) {
+        case 'super_admin':
+        case 'system_admin':
+          router.push("/dashboard");
+          break;
+        case 'network_operator':
+          router.push("/dashboard/network");
+          break;
+        case 'maintenance_technician':
+          router.push("/dashboard/maintenance");
+          break;
+        case 'analyst':
+          router.push("/dashboard/analytics");
+          break;
+        case 'customer_service':
+          router.push("/dashboard/customers");
+          break;
+        case 'viewer':
+        default:
+          router.push("/dashboard");
+          break;
+      }
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, user, router]);
 
   const handleLoginSuccess = () => {
-    router.push("/dashboard");
+    // Redirection is now handled in useEffect based on user role
   };
 
   if (isLoading) {

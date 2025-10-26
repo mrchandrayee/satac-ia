@@ -70,7 +70,7 @@ export default function NetworkMonitoringPage() {
       const [metersResponse, alertsResponse, networkAnalytics] = await Promise.all([
         apiClient.getMeters({ page: 1, page_size: 100 }),
         apiClient.getAlerts(),
-        apiClient.getNetworkAnalytics('1h')
+        apiClient.getNetworkAnalytics('24h')
       ]);
 
       if (metersResponse.data) {

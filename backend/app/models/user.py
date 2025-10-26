@@ -13,7 +13,7 @@ import secrets
 Base = declarative_base()
 
 # Password hashing context
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
 class UserRole(str, Enum):
     """User roles for RBAC system."""

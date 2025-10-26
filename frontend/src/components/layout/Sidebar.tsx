@@ -38,7 +38,7 @@ export default function Sidebar() {
   const { user } = useAuth();
   const pathname = usePathname();
 
-  const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';
+  const isAdmin = user?.role === 'super_admin' || user?.role === 'system_admin';
 
   return (
     <div className="dashboard-sidebar">

@@ -183,7 +183,7 @@ async def update_alert(
 async def list_alerts(
     page: int = Query(1, ge=1, description="Page number"),
     page_size: int = Query(50, ge=1, le=100, description="Items per page"),
-    status: Optional[str] = Query(None, description="Filter by status"),
+    status_filter: Optional[str] = Query(None, description="Filter by status"),
     severity: Optional[str] = Query(None, description="Filter by severity"),
     alert_type: Optional[str] = Query(None, description="Filter by alert type"),
     assigned_to: Optional[str] = Query(None, description="Filter by assignee"),
@@ -202,8 +202,8 @@ async def list_alerts(
         
         # Build query filters
         filters = {}
-        if status:
-            filters["status"] = AlertStatus(status)
+        if status_filter:
+            filters["status"] = AlertStatus(status_filter)
         if severity:
             filters["severity"] = AlertSeverity(severity)
         if alert_type:
