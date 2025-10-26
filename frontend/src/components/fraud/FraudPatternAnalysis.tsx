@@ -5,8 +5,8 @@ import {
   ChartBarIcon,
   MapPinIcon,
   ClockIcon,
-  TrendingUpIcon,
-  TrendingDownIcon,
+  ArrowTrendingUpIcon,
+  ArrowTrendingDownIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon
 } from "@heroicons/react/24/outline";
@@ -97,8 +97,8 @@ export default function FraudPatternAnalysis({ cases }: FraudPatternAnalysisProp
 
   const getTrendIcon = (trend: string) => {
     switch (trend) {
-      case 'increasing': return TrendingUpIcon;
-      case 'decreasing': return TrendingDownIcon;
+      case 'increasing': return ArrowTrendingUpIcon;
+      case 'decreasing': return ArrowTrendingDownIcon;
       default: return InformationCircleIcon;
     }
   };
@@ -171,7 +171,7 @@ export default function FraudPatternAnalysis({ cases }: FraudPatternAnalysisProp
         <div className="bg-white p-6 rounded-lg border border-gray-200">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <TrendingUpIcon className="h-8 w-8 text-orange-600" />
+              <ArrowTrendingUpIcon className="h-8 w-8 text-orange-600" />
             </div>
             <div className="ml-4">
               <div className="text-2xl font-bold text-gray-900">

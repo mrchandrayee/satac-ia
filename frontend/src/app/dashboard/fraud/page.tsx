@@ -22,7 +22,7 @@ export default function FraudDetectionPage() {
       const response = await apiClient.getFraudCases();
       
       if (response.data) {
-        const cases = Array.isArray(response.data) ? response.data : response.data.items || [];
+        const cases = Array.isArray(response.data) ? response.data : (response.data as any).items || [];
         setFraudCases(cases);
       }
     } catch (error) {

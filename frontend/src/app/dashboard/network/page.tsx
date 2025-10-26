@@ -74,17 +74,17 @@ export default function NetworkMonitoringPage() {
       ]);
 
       if (metersResponse.data) {
-        const meterData = Array.isArray(metersResponse.data) ? metersResponse.data : metersResponse.data.items || [];
+        const meterData = Array.isArray(metersResponse.data) ? metersResponse.data : (metersResponse.data as any).items || [];
         setMeters(meterData);
       }
 
       if (alertsResponse.data) {
-        const alertData = Array.isArray(alertsResponse.data) ? alertsResponse.data : alertsResponse.data.items || [];
+        const alertData = Array.isArray(alertsResponse.data) ? alertsResponse.data : (alertsResponse.data as any).items || [];
         setAlerts(alertData);
       }
 
       if (networkAnalytics.data) {
-        const analytics = networkAnalytics.data;
+        const analytics = networkAnalytics.data as any;
         setMetrics({
           totalConsumption: analytics.totalConsumption || 45.2,
           peakDemand: analytics.peakDemand || 52.8,
