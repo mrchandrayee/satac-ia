@@ -1,5 +1,6 @@
 import pika
 import asyncio
+from pika.adapters.asyncio_connection import AsyncioConnection
 from typing import Callable, Any
 from ..core.config import settings
 from ..core.logging import get_logger
@@ -93,3 +94,15 @@ def consume_messages(queue_name: str, callback: Callable[[Any, Any, Any, bytes],
         channel.start_consuming()
     except Exception as e:
         logger.error(f"Failed to consume from {queue_name}", error=str(e))
+
+        
+async def get_rabbitmq_connection():
+    """Create async RabbitMQ connection."""
+    try:
+        parameters = pika.URLParameters(settings.rabbitmq_url)
+        connection = await AsyncioConnection(parameters)
+        logger.info("Connected to RabbitMQ asynchronously")
+        return connection
+    except Exception as e:
+        logger.error("Failed to connect to RabbitMQ", error=str(e))
+        raise

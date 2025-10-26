@@ -4,7 +4,7 @@ from typing import Callable, Dict, Any
 import time
 import asyncio
 import psutil
-import aioredis
+import redis.asyncio as aioredis
 import asyncpg
 from motor.motor_asyncio import AsyncIOMotorClient
 from .config import settings

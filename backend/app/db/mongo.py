@@ -45,4 +45,9 @@ async def close_mongo_connection():
     logger.info("Disconnected from MongoDB")
 
 
+def get_database():
+    """Get MongoDB database instance."""
+    return database
+
+
 mongo_db = MongoDB()

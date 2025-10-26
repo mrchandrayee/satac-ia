@@ -43,9 +43,11 @@ joblib
 pydantic
 pydantic-settings
 python-dotenv
+email-validator
 
 # HTTP client
 httpx
 
 # Testing
 pytest
+pytest-asyncio

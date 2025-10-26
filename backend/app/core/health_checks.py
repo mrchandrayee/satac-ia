@@ -8,7 +8,7 @@ import time
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timedelta
 from enum import Enum
-import aioredis
+import redis.asyncio as aioredis
 import asyncpg
 from motor.motor_asyncio import AsyncIOMotorClient
 import aiohttp

@@ -28,7 +28,7 @@ from app.schemas.customer import (
     CommunicationOptInRequest, PreferencesBulkUpdateRequest,
     CustomerPreferencesDetailedResponse
 )
-from app.models.customer import CustomerCreate, CustomerMeterAssignment, CustomerPreferencesUpdate
+from app.models.customer import CustomerCreate, CustomerMeterAssignment, CustomerPreferencesUpdate, NotificationChannel, NotificationFrequency
 
 logger = get_logger("edg.api.customers")
 router = APIRouter(prefix="/customers", tags=["customers"])
@@ -36,8 +36,8 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 
 @router.post("/", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
 async def create_customer(
-    current_user: User = Depends(require_modify_customer_data),
     customer_data: CustomerCreateRequest,
+    current_user: User = Depends(require_modify_customer_data),
     db: AsyncSession = Depends(get_db)
 ):
     """

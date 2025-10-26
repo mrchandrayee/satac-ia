@@ -383,8 +383,8 @@ class CustomerPreferencesUpdate(BaseModel):
     fraud_alerts: Optional[NotificationFrequency] = Field(NotificationFrequency.IMMEDIATE)
     outage_alerts: Optional[NotificationFrequency] = Field(NotificationFrequency.IMMEDIATE)
     
-    quiet_hours_start: Optional[str] = Field("22:00", regex=r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
-    quiet_hours_end: Optional[str] = Field("07:00", regex=r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
+    quiet_hours_start: Optional[str] = Field("22:00", pattern=r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
+    quiet_hours_end: Optional[str] = Field("07:00", pattern=r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
     
     marketing_consent: Optional[bool] = Field(False, description="Marketing consent")
     data_sharing_consent: Optional[bool] = Field(False, description="Data sharing consent")
