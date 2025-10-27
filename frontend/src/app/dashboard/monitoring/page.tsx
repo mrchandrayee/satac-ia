@@ -150,7 +150,7 @@ export default function MonitoringPage() {
                   healthData.status === 'healthy' ? 'text-green-600' :
                   healthData.status === 'degraded' ? 'text-yellow-600' : 'text-red-600'
                 }`}>
-                  {healthData.status.toUpperCase()}
+                  {healthData.status ? healthData.status.toUpperCase() : 'UNKNOWN'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -313,7 +313,7 @@ export default function MonitoringPage() {
                           alert.severity === 'medium' ? 'bg-yellow-100 text-yellow-800' :
                           'bg-blue-100 text-blue-800'
                         }`}>
-                          {alert.severity.toUpperCase()}
+                          {alert.severity ? alert.severity.toUpperCase() : 'UNKNOWN'}
                         </span>
                         <span className="text-sm text-gray-600">{alert.source}</span>
                       </div>
@@ -404,7 +404,7 @@ export default function MonitoringPage() {
                   statusData.status === 'degraded' ? 'text-yellow-600' :
                   statusData.status === 'maintenance' ? 'text-blue-600' : 'text-red-600'
                 }`}>
-                  {statusData.status.toUpperCase()}
+                  {statusData.status ? statusData.status.toUpperCase() : 'UNKNOWN'}
                 </span>
               </div>
               <div className="flex justify-between">
