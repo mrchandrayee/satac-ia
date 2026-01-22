@@ -13,9 +13,15 @@ from app.services.fraud_detection.anomaly_detector import (
     AnomalyDetectionOrchestrator,
     BaselineProfileGenerator,
     IsolationForestDetector,
-    LSTMPatternDetector,
     AnomalyResult
 )
+
+# Conditional import for TensorFlow-dependent classes
+try:
+    from app.services.fraud_detection.anomaly_detector import LSTMPatternDetector
+    TENSORFLOW_AVAILABLE = True
+except ImportError:
+    TENSORFLOW_AVAILABLE = False
 
 
 class TestBaselineProfileGenerator:
@@ -186,11 +192,13 @@ class TestIsolationForestDetector:
         assert any(r.is_anomaly for r in zero_consumption_results)
 
 
-class TestLSTMPatternDetector:
-    """Test LSTM pattern detection."""
-    
-    def setup_method(self):
-        self.detector = LSTMPatternDetector(sequence_length=24)
+# Conditional LSTM test class
+if TENSORFLOW_AVAILABLE:
+    class TestLSTMPatternDetector:
+        """Test LSTM pattern detection."""
+        
+        def setup_method(self):
+            self.detector = LSTMPatternDetector(sequence_length=24)
         
     def create_pattern_data(self, samples=200):
         """Create data with consistent patterns."""
@@ -266,6 +274,7 @@ class TestLSTMPatternDetector:
         
         assert success is False
         assert self.detector.model is None
+# End of conditional LSTM test class
 
 
 class TestAnomalyDetectionOrchestrator:

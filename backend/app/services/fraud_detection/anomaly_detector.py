@@ -9,15 +9,22 @@ from typing import Dict, List, Optional, Tuple, Any
 from datetime import datetime, timedelta
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler, MinMaxScaler
-from tensorflow.keras.models import Sequential, Model
-from tensorflow.keras.layers import LSTM, Dense, Dropout, Input
-from tensorflow.keras.optimizers import Adam
-from tensorflow.keras.callbacks import EarlyStopping
 import joblib
 import logging
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
+
+# Optional TensorFlow imports
+try:
+    from tensorflow.keras.models import Sequential, Model
+    from tensorflow.keras.layers import LSTM, Dense, Dropout, Input
+    from tensorflow.keras.optimizers import Adam
+    from tensorflow.keras.callbacks import EarlyStopping
+    TENSORFLOW_AVAILABLE = True
+except ImportError:
+    TENSORFLOW_AVAILABLE = False
+    logger.warning("TensorFlow not available. LSTM-based anomaly detection will be disabled.")
 
 
 @dataclass
@@ -330,210 +337,213 @@ class IsolationForestDetector:
             return "pattern_deviation"
 
 
-class LSTMPatternDetector:
-    """
-    LSTM neural network for consumption pattern recognition.
-    Detects temporal anomalies in consumption sequences.
-    """
-    
-    def __init__(self, sequence_length: int = 24, lstm_units: int = 50):
-        self.sequence_length = sequence_length  # Hours of history to consider
-        self.lstm_units = lstm_units
-        self.model = None
-        self.scaler = MinMaxScaler()
-        self.threshold = 0.1  # Reconstruction error threshold
-        
-    def prepare_sequences(self, consumption_data: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
+# Conditional LSTM class definition
+if TENSORFLOW_AVAILABLE:
+    class LSTMPatternDetector:
         """
-        Prepare time sequences for LSTM training.
-        
-        Args:
-            consumption_data: Time-series consumption data
-            
-        Returns:
-            Tuple of (X, y) arrays for training
+        LSTM neural network for consumption pattern recognition.
+        Detects temporal anomalies in consumption sequences.
         """
-        # Sort by timestamp
-        data_sorted = consumption_data.sort_values('timestamp').copy()
         
-        # Extract consumption values
-        consumption_values = data_sorted['active_energy_import'].values.reshape(-1, 1)
-        
-        # Scale the data
-        consumption_scaled = self.scaler.fit_transform(consumption_values)
-        
-        # Create sequences
-        X, y = [], []
-        for i in range(self.sequence_length, len(consumption_scaled)):
-            X.append(consumption_scaled[i-self.sequence_length:i, 0])
-            y.append(consumption_scaled[i, 0])
-        
-        return np.array(X), np.array(y)
-    
-    def build_model(self) -> Sequential:
-        """Build LSTM autoencoder model."""
-        model = Sequential([
-            Input(shape=(self.sequence_length, 1)),
-            LSTM(self.lstm_units, return_sequences=True),
-            Dropout(0.2),
-            LSTM(self.lstm_units // 2, return_sequences=False),
-            Dropout(0.2),
-            Dense(self.lstm_units // 2, activation='relu'),
-            Dense(1, activation='linear')
-        ])
-        
-        model.compile(
-            optimizer=Adam(learning_rate=0.001),
-            loss='mse',
-            metrics=['mae']
-        )
-        
-        return model
-    
-    def train(self, consumption_data: pd.DataFrame, epochs: int = 50) -> bool:
-        """
-        Train the LSTM model.
-        
-        Args:
-            consumption_data: Historical consumption data
-            epochs: Number of training epochs
+        def __init__(self, sequence_length: int = 24, lstm_units: int = 50):
+            self.sequence_length = sequence_length  # Hours of history to consider
+            self.lstm_units = lstm_units
+            self.model = None
+            self.scaler = MinMaxScaler()
+            self.threshold = 0.1  # Reconstruction error threshold
             
-        Returns:
-            True if training successful, False otherwise
-        """
-        try:
-            if len(consumption_data) < self.sequence_length * 3:
-                logger.warning("Insufficient data for LSTM training")
-                return False
+        def prepare_sequences(self, consumption_data: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
+            """
+            Prepare time sequences for LSTM training.
             
-            # Prepare sequences
-            X, y = self.prepare_sequences(consumption_data)
+            Args:
+                consumption_data: Time-series consumption data
+                
+            Returns:
+                Tuple of (X, y) arrays for training
+            """
+            # Sort by timestamp
+            data_sorted = consumption_data.sort_values('timestamp').copy()
             
-            if len(X) < 10:
-                logger.warning("Not enough sequences for LSTM training")
-                return False
+            # Extract consumption values
+            consumption_values = data_sorted['active_energy_import'].values.reshape(-1, 1)
             
-            # Reshape for LSTM input
-            X = X.reshape((X.shape[0], X.shape[1], 1))
+            # Scale the data
+            consumption_scaled = self.scaler.fit_transform(consumption_values)
             
-            # Build model
-            self.model = self.build_model()
+            # Create sequences
+            X, y = [], []
+            for i in range(self.sequence_length, len(consumption_scaled)):
+                X.append(consumption_scaled[i-self.sequence_length:i, 0])
+                y.append(consumption_scaled[i, 0])
             
-            # Train model
-            early_stopping = EarlyStopping(
-                monitor='loss', 
-                patience=10, 
-                restore_best_weights=True
+            return np.array(X), np.array(y)
+        
+        def build_model(self) -> Sequential:
+            """Build LSTM autoencoder model."""
+            model = Sequential([
+                Input(shape=(self.sequence_length, 1)),
+                LSTM(self.lstm_units, return_sequences=True),
+                Dropout(0.2),
+                LSTM(self.lstm_units // 2, return_sequences=False),
+                Dropout(0.2),
+                Dense(self.lstm_units // 2, activation='relu'),
+                Dense(1, activation='linear')
+            ])
+            
+            model.compile(
+                optimizer=Adam(learning_rate=0.001),
+                loss='mse',
+                metrics=['mae']
             )
             
-            history = self.model.fit(
-                X, y,
-                epochs=epochs,
-                batch_size=32,
-                validation_split=0.2,
-                callbacks=[early_stopping],
-                verbose=0
-            )
-            
-            # Calculate threshold based on training reconstruction error
-            train_predictions = self.model.predict(X, verbose=0)
-            train_errors = np.mean(np.square(y.reshape(-1, 1) - train_predictions), axis=1)
-            self.threshold = np.percentile(train_errors, 95)  # 95th percentile as threshold
-            
-            logger.info(f"LSTM model trained with {len(X)} sequences, threshold: {self.threshold:.4f}")
-            return True
-            
-        except Exception as e:
-            logger.error(f"Error training LSTM model: {str(e)}")
-            return False
-    
-    def detect_pattern_anomalies(
-        self, 
-        consumption_data: pd.DataFrame,
-        baseline: Optional[Dict[str, Any]] = None
-    ) -> List[AnomalyResult]:
-        """
-        Detect pattern anomalies using LSTM.
+            return model
         
-        Args:
-            consumption_data: Data to analyze
-            baseline: Baseline profile for comparison
+        def train(self, consumption_data: pd.DataFrame, epochs: int = 50) -> bool:
+            """
+            Train the LSTM model.
             
-        Returns:
-            List of anomaly detection results
-        """
-        if self.model is None:
-            logger.error("LSTM model not trained. Call train() first.")
-            return []
-        
-        try:
-            # Prepare sequences
-            X, y_true = self.prepare_sequences(consumption_data)
-            
-            if len(X) == 0:
-                return []
-            
-            # Reshape for prediction
-            X = X.reshape((X.shape[0], X.shape[1], 1))
-            
-            # Predict
-            y_pred = self.model.predict(X, verbose=0)
-            
-            # Calculate reconstruction errors
-            reconstruction_errors = np.mean(np.square(y_true.reshape(-1, 1) - y_pred), axis=1)
-            
-            results = []
-            data_sorted = consumption_data.sort_values('timestamp')
-            
-            for i, error in enumerate(reconstruction_errors):
-                # Skip initial sequence_length points (no predictions available)
-                data_idx = i + self.sequence_length
+            Args:
+                consumption_data: Historical consumption data
+                epochs: Number of training epochs
                 
-                is_anomaly = error > self.threshold
-                anomaly_score = min(1.0, error / (self.threshold * 2))  # Normalize score
-                confidence = anomaly_score if is_anomaly else 1 - anomaly_score
+            Returns:
+                True if training successful, False otherwise
+            """
+            try:
+                if len(consumption_data) < self.sequence_length * 3:
+                    logger.warning("Insufficient data for LSTM training")
+                    return False
                 
-                # Get actual values
-                detected_value = data_sorted.iloc[data_idx]['active_energy_import']
-                predicted_value = self.scaler.inverse_transform(y_pred[i].reshape(-1, 1))[0, 0]
+                # Prepare sequences
+                X, y = self.prepare_sequences(consumption_data)
                 
-                # Pattern classification
-                pattern_type = self._classify_lstm_pattern(error, self.threshold)
+                if len(X) < 10:
+                    logger.warning("Not enough sequences for LSTM training")
+                    return False
                 
-                result = AnomalyResult(
-                    is_anomaly=is_anomaly,
-                    anomaly_score=anomaly_score,
-                    confidence=confidence,
-                    algorithm_used="lstm_pattern",
-                    baseline_value=predicted_value,
-                    detected_value=detected_value,
-                    pattern_type=pattern_type,
-                    evidence={
-                        'reconstruction_error': float(error),
-                        'threshold': float(self.threshold),
-                        'predicted_value': float(predicted_value),
-                        'timestamp': data_sorted.iloc[data_idx]['timestamp']
-                    }
+                # Reshape for LSTM input
+                X = X.reshape((X.shape[0], X.shape[1], 1))
+                
+                # Build model
+                self.model = self.build_model()
+                
+                # Train model
+                early_stopping = EarlyStopping(
+                    monitor='loss', 
+                    patience=10, 
+                    restore_best_weights=True
                 )
                 
-                results.append(result)
-            
-            return results
-            
-        except Exception as e:
-            logger.error(f"Error detecting LSTM pattern anomalies: {str(e)}")
-            return []
+                history = self.model.fit(
+                    X, y,
+                    epochs=epochs,
+                    batch_size=32,
+                    validation_split=0.2,
+                    callbacks=[early_stopping],
+                    verbose=0
+                )
+                
+                # Calculate threshold based on training reconstruction error
+                train_predictions = self.model.predict(X, verbose=0)
+                train_errors = np.mean(np.square(y.reshape(-1, 1) - train_predictions), axis=1)
+                self.threshold = np.percentile(train_errors, 95)  # 95th percentile as threshold
+                
+                logger.info(f"LSTM model trained with {len(X)} sequences, threshold: {self.threshold:.4f}")
+                return True
+                
+            except Exception as e:
+                logger.error(f"Error training LSTM model: {str(e)}")
+                return False
     
-    def _classify_lstm_pattern(self, error: float, threshold: float) -> str:
-        """Classify LSTM pattern anomaly type."""
-        if error > threshold * 3:
-            return "severe_pattern_break"
-        elif error > threshold * 2:
-            return "significant_pattern_deviation"
-        elif error > threshold:
-            return "minor_pattern_anomaly"
-        else:
-            return "normal_pattern"
+        def detect_pattern_anomalies(
+            self, 
+            consumption_data: pd.DataFrame,
+            baseline: Optional[Dict[str, Any]] = None
+        ) -> List[AnomalyResult]:
+            """
+            Detect pattern anomalies using LSTM.
+            
+            Args:
+                consumption_data: Data to analyze
+                baseline: Baseline profile for comparison
+                
+            Returns:
+                List of anomaly detection results
+            """
+            if self.model is None:
+                logger.error("LSTM model not trained. Call train() first.")
+                return []
+            
+            try:
+                # Prepare sequences
+                X, y_true = self.prepare_sequences(consumption_data)
+                
+                if len(X) == 0:
+                    return []
+                
+                # Reshape for prediction
+                X = X.reshape((X.shape[0], X.shape[1], 1))
+                
+                # Predict
+                y_pred = self.model.predict(X, verbose=0)
+                
+                # Calculate reconstruction errors
+                reconstruction_errors = np.mean(np.square(y_true.reshape(-1, 1) - y_pred), axis=1)
+                
+                results = []
+                data_sorted = consumption_data.sort_values('timestamp')
+                
+                for i, error in enumerate(reconstruction_errors):
+                    # Skip initial sequence_length points (no predictions available)
+                    data_idx = i + self.sequence_length
+                    
+                    is_anomaly = error > self.threshold
+                    anomaly_score = min(1.0, error / (self.threshold * 2))  # Normalize score
+                    confidence = anomaly_score if is_anomaly else 1 - anomaly_score
+                    
+                    # Get actual values
+                    detected_value = data_sorted.iloc[data_idx]['active_energy_import']
+                    predicted_value = self.scaler.inverse_transform(y_pred[i].reshape(-1, 1))[0, 0]
+                    
+                    # Pattern classification
+                    pattern_type = self._classify_lstm_pattern(error, self.threshold)
+                    
+                    result = AnomalyResult(
+                        is_anomaly=is_anomaly,
+                        anomaly_score=anomaly_score,
+                        confidence=confidence,
+                        algorithm_used="lstm_pattern",
+                        baseline_value=predicted_value,
+                        detected_value=detected_value,
+                        pattern_type=pattern_type,
+                        evidence={
+                            'reconstruction_error': float(error),
+                            'threshold': float(self.threshold),
+                            'predicted_value': float(predicted_value),
+                            'timestamp': data_sorted.iloc[data_idx]['timestamp']
+                        }
+                    )
+                    
+                    results.append(result)
+                
+                return results
+                
+            except Exception as e:
+                logger.error(f"Error detecting LSTM pattern anomalies: {str(e)}")
+                return []
+    
+        def _classify_lstm_pattern(self, error: float, threshold: float) -> str:
+            """Classify LSTM pattern anomaly type."""
+            if error > threshold * 3:
+                return "severe_pattern_break"
+            elif error > threshold * 2:
+                return "significant_pattern_deviation"
+            elif error > threshold:
+                return "minor_pattern_anomaly"
+            else:
+                return "normal_pattern"
+# End of LSTMPatternDetector class
 
 
 class AnomalyDetectionOrchestrator:
@@ -545,7 +555,7 @@ class AnomalyDetectionOrchestrator:
     def __init__(self):
         self.baseline_generator = BaselineProfileGenerator()
         self.isolation_forest = IsolationForestDetector()
-        self.lstm_detector = LSTMPatternDetector()
+        self.lstm_detector = LSTMPatternDetector() if TENSORFLOW_AVAILABLE else None
         self.is_trained = False
     
     def train_models(self, training_data: Dict[str, pd.DataFrame]) -> bool:
@@ -573,7 +583,7 @@ class AnomalyDetectionOrchestrator:
                     success_count += 1
                 
                 # Train LSTM (requires more data)
-                if len(data) >= 72:  # At least 3 days of hourly data
+                if len(data) >= 72 and self.lstm_detector:  # At least 3 days of hourly data
                     self.lstm_detector.train(data)
             
             self.is_trained = success_count > 0
@@ -616,7 +626,7 @@ class AnomalyDetectionOrchestrator:
         results['isolation_forest'] = if_results
         
         # LSTM pattern detection (if requested and sufficient data)
-        if use_both_algorithms and len(consumption_data) >= self.lstm_detector.sequence_length:
+        if use_both_algorithms and self.lstm_detector and len(consumption_data) >= self.lstm_detector.sequence_length:
             lstm_results = self.lstm_detector.detect_pattern_anomalies(consumption_data, baseline)
             results['lstm_pattern'] = lstm_results
         

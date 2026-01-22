@@ -9,8 +9,14 @@ from .anomaly_detector import (
     AnomalyResult,
     BaselineProfileGenerator,
     IsolationForestDetector,
-    LSTMPatternDetector
 )
+
+# Conditional import for TensorFlow-dependent classes
+try:
+    from .anomaly_detector import LSTMPatternDetector
+    TENSORFLOW_CLASSES_AVAILABLE = True
+except ImportError:
+    TENSORFLOW_CLASSES_AVAILABLE = False
 
 from .fraud_classifier import (
     RandomForestFraudClassifier,
@@ -44,8 +50,14 @@ __all__ = [
     "AnomalyResult", 
     "BaselineProfileGenerator",
     "IsolationForestDetector",
-    "LSTMPatternDetector",
-    
+]
+
+# Add TensorFlow-dependent classes if available
+if TENSORFLOW_CLASSES_AVAILABLE:
+    __all__.append("LSTMPatternDetector")
+
+# Always include these classes
+__all__.extend([
     # Fraud Classification
     "RandomForestFraudClassifier",
     "FraudClassificationResult",
@@ -68,4 +80,4 @@ __all__ = [
     "ABTestingFramework",
     "ModelPerformanceMetrics",
     "TestDataset"
-]
+])

@@ -37,7 +37,7 @@ numpy
 
 # Machine Learning
 scikit-learn
-tensorflow
+# tensorflow  # Commented out due to large size and download timeouts
 joblib
 
 # Configuration

@@ -15,7 +15,7 @@ export default function UsersPage() {
     username: string;
     email: string;
     full_name: string;
-    role: 'super_admin' | 'admin' | 'operator' | 'viewer';
+    role: 'super_admin' | 'system_admin' | 'network_operator' | 'maintenance_technician' | 'customer_service' | 'analyst' | 'viewer';
     password: string;
   }>({
     username: "",
@@ -107,7 +107,7 @@ export default function UsersPage() {
     });
   };
 
-  if (currentUser?.role !== 'super_admin' && currentUser?.role !== 'admin') {
+  if (currentUser?.role !== 'super_admin' && currentUser?.role !== 'system_admin') {
     return (
       <div className="p-6">
         <div className="text-center">
@@ -171,11 +171,14 @@ export default function UsersPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                       user.role === 'super_admin' ? 'bg-red-100 text-red-800' :
-                      user.role === 'admin' ? 'bg-yellow-100 text-yellow-800' :
-                      user.role === 'operator' ? 'bg-blue-100 text-blue-800' :
+                      user.role === 'system_admin' ? 'bg-yellow-100 text-yellow-800' :
+                      user.role === 'network_operator' ? 'bg-blue-100 text-blue-800' :
+                      user.role === 'maintenance_technician' ? 'bg-purple-100 text-purple-800' :
+                      user.role === 'customer_service' ? 'bg-green-100 text-green-800' :
+                      user.role === 'analyst' ? 'bg-indigo-100 text-indigo-800' :
                       'bg-gray-100 text-gray-800'
                     }`}>
-                      {user.role}
+                      {user.role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -252,8 +255,11 @@ export default function UsersPage() {
                     className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
                   >
                     <option value="viewer">Viewer</option>
-                    <option value="operator">Operator</option>
-                    <option value="admin">Admin</option>
+                    <option value="analyst">Analyst</option>
+                    <option value="customer_service">Customer Service</option>
+                    <option value="maintenance_technician">Maintenance Technician</option>
+                    <option value="network_operator">Network Operator</option>
+                    <option value="system_admin">System Admin</option>
                     <option value="super_admin">Super Admin</option>
                   </select>
                 </div>

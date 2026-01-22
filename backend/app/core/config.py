@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     
     # Database settings
     database_url: str = "postgresql://edg_user:edg_password@localhost:5432/edg_db"
-    mongodb_url: str = "mongodb://admin:password@localhost:27017/edg_analytics"
+    mongodb_url: str = "mongodb://admin:password@localhost:27018/satac_analytics"
     
     # Cache settings
     redis_url: str = "redis://localhost:6379"
